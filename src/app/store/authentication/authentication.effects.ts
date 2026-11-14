@@ -29,7 +29,7 @@ export class AuthenticationEffects {
           map((user) => {
             if (user) {
               const returnUrl =
-                this.route.snapshot.queryParams['returnUrl'] || '/'
+                this.route.snapshot.queryParams['returnUrl'] || '/index'
               this.router.navigateByUrl(returnUrl)
             }
             return loginSuccess({ user })

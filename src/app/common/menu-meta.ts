@@ -25,13 +25,9 @@ export type SubMenus = {
 export const MENU = [
   {
     key: 'dashboard',
-    label: 'Dashboard',
-    icon: 'ri-dashboard-2-line',
+    label: 'Inicio',
+    icon: 'ri-home-4-line',
     link: '/index',
-    badge: {
-      variant: 'success',
-      text: '9+',
-    },
   },
   {
     key: 'orders',
@@ -200,7 +196,7 @@ export const COMPONENT_MENU = [
   {
     key: 'base-ui',
     label: 'Base UI',
-    icon: 'ri-fire-line',
+    icon: 'ri-restaurant-2-line',
     collapsed: true,
     submenu: [
       {

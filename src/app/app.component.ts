@@ -27,7 +27,7 @@ import { ClientService } from './services/client.service';
 import { SelectFormInputDirective } from '@core/directives/select-form-input.directive';
 import { SpinnerService } from './services/spinner.service';
 import { OfflineQueueService } from './services/offline-queue.service';
-import { debounceTime, fromEvent } from 'rxjs';
+import { debounceTime, filter, fromEvent, take } from 'rxjs';
 
 @Component({
   selector: 'app-root',
@@ -40,8 +40,9 @@ import { debounceTime, fromEvent } from 'rxjs';
   styleUrl: './app.component.scss',
 })
 export class AppComponent implements OnChanges {
-  title = 'metor-angular';
+  title = 'Mesero Online';
   private titleService = inject(TitleService);
+  private auth = inject(AuthService);
   progressRef!: NgProgressRef;
   @ViewChild(NgProgressComponent) progressBar!: NgProgressComponent;
   isLoading = false;
@@ -76,7 +77,9 @@ export class AppComponent implements OnChanges {
   async ngOnInit() {
     this.titleService.init();
 
-    this.clientService.getClient();
+    this.auth.isAuthenticated$
+      .pipe(filter((isAuthenticated) => isAuthenticated), take(1))
+      .subscribe(() => this.clientService.getClient());
     this.spinnerService.isLoading.subscribe((loading) => {
       this.isLoading = loading;
     });

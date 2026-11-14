@@ -30,7 +30,7 @@ export class TitleService {
 
     if (route.snapshot.data['title']) {
       this.titleService.setTitle(
-        route.snapshot.data['title'] + ' | Highdmin - Angular Admin Dashboard'
+        route.snapshot.data['title'] + ' | Mesero Online'
       )
     }
   }

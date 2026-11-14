@@ -7,24 +7,44 @@ import { BehaviorSubject } from 'rxjs';
 })
 export class ClientService {
   private readonly clientSubject = new BehaviorSubject<any | null>(null);
+  private readonly clientLoadedSubject = new BehaviorSubject(false);
+  private loadingClient = false;
   readonly client$ = this.clientSubject.asObservable();
+  readonly clientLoaded$ = this.clientLoadedSubject.asObservable();
 
   constructor(private http: HttpClient) {}
 
   getClient() {
-    //validate if client is in local storage
+    if (this.clientLoadedSubject.value || this.loadingClient) return;
+
     const client = localStorage.getItem('client');
     if (client) {
-      this.clientSubject.next(JSON.parse(client));
-      return;
+      try {
+        const cachedClient = JSON.parse(client);
+        if (cachedClient) {
+          this.clientSubject.next(cachedClient);
+          this.clientLoadedSubject.next(true);
+          return;
+        }
+      } catch {
+        localStorage.removeItem('client');
+      }
     }
 
+    this.loadingClient = true;
     this.http.get('/api/Client').subscribe({
       next: (c) => {
         this.clientSubject.next(c);
-        localStorage.setItem('client', JSON.stringify(c));
+        if (c) localStorage.setItem('client', JSON.stringify(c));
+        else localStorage.removeItem('client');
+        this.loadingClient = false;
+        this.clientLoadedSubject.next(true);
       },
-      error: () => this.clientSubject.next(null),
+      error: () => {
+        this.clientSubject.next(null);
+        this.loadingClient = false;
+        this.clientLoadedSubject.next(true);
+      },
     });
   }
 
@@ -45,6 +65,13 @@ export class ClientService {
 
   clearClient() {
     this.clientSubject.next(null);
+    this.clientLoadedSubject.next(false);
+    this.loadingClient = false;
+  }
+
+  refreshClient() {
+    this.clientLoadedSubject.next(false);
+    this.getClient();
   }
 
   createClient(name: string) {

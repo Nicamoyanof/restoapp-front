@@ -8,6 +8,7 @@ import { NgbDropdownModule } from '@ng-bootstrap/ng-bootstrap';
 import { SimplebarAngularModule } from 'simplebar-angular';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '@auth0/auth0-angular';
+import { ClientService } from '@/app/services/client.service';
 
 @Component({
   selector: 'app-topbar',
@@ -25,7 +26,11 @@ export class TopbarComponent {
   store = inject(Store);
   name: any;
   picture: any;
-  constructor(private auth: AuthService, private router: Router) {}
+  constructor(
+    private auth: AuthService,
+    private router: Router,
+    private clientService: ClientService,
+  ) {}
 
   ngOnInit(): void {
     this.store.select('layout').subscribe((data: LayoutState) => {
@@ -55,6 +60,7 @@ export class TopbarComponent {
 
   logout() {
     localStorage.removeItem('client');
+    this.clientService.clearClient();
     this.auth.logout();
     this.router.navigate(['/auth/signin']);
   }

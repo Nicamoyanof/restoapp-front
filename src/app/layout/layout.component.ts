@@ -7,7 +7,7 @@ import { RouterOutlet } from '@angular/router';
 import { LayoutState } from '@store/layout/layout-reducers';
 import { Store } from '@ngrx/store';
 import { changesidebarsize } from '@store/layout/layout-action';
-import { getSidebarsize } from '@store/layout/layout-selector';
+import { NavigationEnd, Router } from '@angular/router';
 
 @Component({
   selector: 'app-layout',
@@ -18,8 +18,14 @@ import { getSidebarsize } from '@store/layout/layout-selector';
 export class LayoutComponent {
   private store = inject(Store)
   private renderer = inject(Renderer2)
+  private router = inject(Router)
   previousSize: string = ''; 
   ngOnInit(): void {
+    this.router.events.subscribe((event) => {
+      if (event instanceof NavigationEnd && window.innerWidth <= 1140) {
+        document.documentElement.classList.remove('sidebar-enable')
+      }
+    })
 
     this.store.select('layout').subscribe((data: LayoutState) => {
       document.documentElement.setAttribute('data-bs-theme', data.LAYOUT_THEME)
@@ -62,16 +68,35 @@ export class LayoutComponent {
   
   
   onToggleMobileMenu() {
-    this.store.select(getSidebarsize).subscribe((size: any) => {
-      document.documentElement.setAttribute('data-menu-size', size);
-    });
     const size = document.documentElement.getAttribute('data-menu-size');
+
+    if (window.innerWidth <= 1140) {
+      document.documentElement.classList.toggle('sidebar-enable')
+      return
+    }
 
     if (size == 'sm-hover') {
       this.store.dispatch(changesidebarsize({ size: 'sm-hover-active' }));
       document.documentElement.classList.add('sidebar-enable');
     } else {
       this.store.dispatch(changesidebarsize({ size: 'sm-hover' }));
+      document.documentElement.classList.remove('sidebar-enable');
+    }
+  }
+
+  @HostListener('document:click', ['$event'])
+  closeMobileMenuOnOutsideClick(event: MouseEvent) {
+    if (window.innerWidth > 1140 || !document.documentElement.classList.contains('sidebar-enable')) return
+
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('.main-nav, .button-toggle-menu')) return;
+
+    document.documentElement.classList.remove('sidebar-enable');
+  }
+
+  @HostListener('document:keydown.escape')
+  closeMobileMenuOnEscape() {
+    if (window.innerWidth <= 1140) {
       document.documentElement.classList.remove('sidebar-enable');
     }
   }

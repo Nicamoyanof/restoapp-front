@@ -1,3 +1,4 @@
+import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { MenuProductComponent } from './components/menu-product/menu-product.component';
 import { ProductService } from '@/app/services/product.service';
@@ -10,6 +11,7 @@ import { FormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
   selector: 'app-listing',
   imports: [
     MenuProductComponent,
+    CommonModule,
     DropzoneModule,
     FormsModule,
     ReactiveFormsModule,
@@ -40,26 +42,38 @@ export class ListingComponent implements OnInit {
       this.productService.getProducts().subscribe((products: any) => {
         this.products = products.map((product: any) => {
           const category = this.categories.find(
-            (cat) => cat.categoryId === product.categoryId
+            (cat) => String(cat.categoryId) === String(product.categoryId)
           );
           return {
             ...product,
             category: category ? category.name : 'Sin categoría',
           };
         });
-        this.filteredProducts = [...this.products];
+        this.applyFilters();
       });
     });
 
     this.formGroup.valueChanges.subscribe((values: any) => {
-      this.filteredProducts = [...this.products].filter((product) => {
-        return (
-          (values.name
-            ? product.name.toLowerCase().includes(values.name.toLowerCase())
-            : true) &&
-          (values.categoryId ? product.categoryId == values.categoryId : true)
-        );
-      });
+      this.applyFilters(values);
+    });
+  }
+
+  private normalizeSearch(value: unknown): string {
+    return String(value ?? '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLocaleLowerCase('es')
+      .trim();
+  }
+
+  applyFilters(values: { name?: string; categoryId?: string | number | null } = this.formGroup.getRawValue()): void {
+    const search = this.normalizeSearch(values.name);
+    const categoryId = values.categoryId ? String(values.categoryId) : '';
+
+    this.filteredProducts = this.products.filter((product) => {
+      const matchesName = !search || this.normalizeSearch(product?.name).includes(search);
+      const matchesCategory = !categoryId || String(product?.categoryId ?? '') === categoryId;
+      return matchesName && matchesCategory;
     });
   }
 

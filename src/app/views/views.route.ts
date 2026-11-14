@@ -43,7 +43,7 @@ export const VIEWS_ROUTES: Route[] = [
   {
     path: 'index',
     component: DashboardComponent,
-    data: { title: 'Dashboard' },
+    data: { title: 'Inicio' },
     canActivate: [clientGuard],
   },
   {

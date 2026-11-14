@@ -1,33 +1,119 @@
-<div class="row">
-    <div class="col-xl-6 col-lg-12">
-        <app-stats />
+<section class="dashboard-home">
+  <header class="home-heading">
+    <div>
+      <p class="eyebrow mb-2">PANEL DEL RESTAURANTE</p>
+      <h1 class="h2 mb-2">Hola, {{ restaurantName }}</h1>
+      <p class="text-muted mb-0">Acá tenés lo que necesitás para organizar el servicio de hoy.</p>
     </div>
-    <div class="col-xl-6 col-lg-12">
-        <app-revenue-summary />
-    </div>
-</div>
+    <a routerLink="/orders" class="btn btn-primary home-primary-action">
+      <i class="ri-list-check-2 me-1" aria-hidden="true"></i>
+      Ver pedidos activos
+    </a>
+  </header>
 
-<div class="row">
-    <div class="col-xl-4 col-lg-12">
-        <app-order-chart />
-    </div>
-    <div class="col-xl-4 col-lg-6">
-        <app-delivery-chart />
-    </div>
-    <div class="col-xl-4 col-lg-6">
-        <app-daily-trending />
-    </div>
-</div>
+  <div class="summary-grid" aria-label="Resumen del restaurante">
+    <article class="summary-card">
+      <span class="summary-icon orders-icon"><i class="ri-receipt-line" aria-hidden="true"></i></span>
+      <div>
+        <p class="text-muted mb-1">Pedidos activos</p>
+        @if (loading) { <span class="summary-value placeholder-glow"><span class="placeholder col-3"></span></span> }
+        @else if (ordersUnavailable) { <span class="summary-value text-muted">—</span> }
+        @else { <strong class="summary-value">{{ activeOrdersCount }}</strong> }
+      </div>
+      <a routerLink="/orders" class="stretched-link" aria-label="Ir a pedidos activos"></a>
+    </article>
 
+    <article class="summary-card">
+      <span class="summary-icon tables-icon"><i class="ri-layout-grid-line" aria-hidden="true"></i></span>
+      <div>
+        <p class="text-muted mb-1">Mesas libres</p>
+        @if (loading) { <span class="summary-value placeholder-glow"><span class="placeholder col-3"></span></span> }
+        @else if (tablesUnavailable) { <span class="summary-value text-muted">—</span> }
+        @else { <strong class="summary-value">{{ freeTablesCount }}</strong> }
+      </div>
+      <a routerLink="/restaurant-tables" class="stretched-link" aria-label="Ir a las mesas"></a>
+    </article>
 
-<div class="row">
-    <div class="col-xl-3 col-lg-6">
-        <app-special-menu />
-    </div>
-    <div class="col-xl-4 col-lg-6">
-        <app-other-outlet />
-    </div>
-    <div class="col-xl-5 col-lg-12">
-        <app-delivered-status />
-    </div>
-</div>
+    <article class="summary-card">
+      <span class="summary-icon products-icon"><i class="ri-restaurant-line" aria-hidden="true"></i></span>
+      <div>
+        <p class="text-muted mb-1">Productos en carta</p>
+        @if (loading) { <span class="summary-value placeholder-glow"><span class="placeholder col-3"></span></span> }
+        @else if (productsUnavailable) { <span class="summary-value text-muted">—</span> }
+        @else { <strong class="summary-value">{{ productsCount }}</strong> }
+      </div>
+      <a routerLink="/product/listing" class="stretched-link" aria-label="Ir a los productos"></a>
+    </article>
+  </div>
+
+  <div class="home-content-grid">
+    <section class="card active-orders-card">
+      <div class="card-header d-flex align-items-center justify-content-between gap-3">
+        <div>
+          <h2 class="h5 mb-1">Pedidos en curso</h2>
+          <p class="text-muted small mb-0">Actividad reciente del salón y la cocina</p>
+        </div>
+        <a routerLink="/orders" class="btn btn-sm btn-outline-primary">Ver todos</a>
+      </div>
+
+      @if (loading) {
+        <div class="card-body text-muted">Cargando pedidos…</div>
+      } @else if (ordersUnavailable) {
+        <div class="card-body text-muted">No se pudieron cargar los pedidos. Probá nuevamente desde el monitor.</div>
+      } @else if (activeOrders.length === 0) {
+        <div class="empty-orders">
+          <span class="empty-icon"><i class="ri-checkbox-circle-line" aria-hidden="true"></i></span>
+          <div>
+            <h3 class="h6 mb-1">Todo al día</h3>
+            <p class="text-muted mb-0">Cuando entre un pedido, vas a verlo acá.</p>
+          </div>
+        </div>
+      } @else {
+        <div class="list-group list-group-flush">
+          @for (order of activeOrders; track order.id) {
+            <a routerLink="/orders" class="list-group-item order-row">
+              <span class="order-type-icon"><i class="ri-restaurant-2-line" aria-hidden="true"></i></span>
+              <span class="order-main">
+                <strong>Pedido #{{ order.id }}</strong>
+                <span class="text-muted small">{{ orderContext(order) }} · {{ orderTime(order.createdAt) }}</span>
+              </span>
+              <span class="order-trailing">
+                <span class="badge rounded-pill text-bg-light">{{ orderStatus(order.status) }}</span>
+                <strong>{{ formatCurrency(order.total) }}</strong>
+              </span>
+            </a>
+          }
+        </div>
+      }
+    </section>
+
+    <aside class="card shortcuts-card">
+      <div class="card-header">
+        <h2 class="h5 mb-1">Accesos rápidos</h2>
+        <p class="text-muted small mb-0">Tareas habituales</p>
+      </div>
+      <div class="card-body shortcut-list">
+        <a routerLink="/restaurant-tables" class="shortcut-link">
+          <span class="shortcut-icon"><i class="ri-layout-grid-line" aria-hidden="true"></i></span>
+          <span><strong>Administrar mesas</strong><small>Estados, reservas y cuentas</small></span>
+          <i class="ri-arrow-right-s-line ms-auto" aria-hidden="true"></i>
+        </a>
+        <a routerLink="/product/listing" class="shortcut-link">
+          <span class="shortcut-icon"><i class="ri-book-2-line" aria-hidden="true"></i></span>
+          <span><strong>Editar la carta</strong><small>Productos y categorías</small></span>
+          <i class="ri-arrow-right-s-line ms-auto" aria-hidden="true"></i>
+        </a>
+        <a routerLink="/stock/control" class="shortcut-link">
+          <span class="shortcut-icon"><i class="ri-archive-line" aria-hidden="true"></i></span>
+          <span><strong>Controlar stock</strong><small>Existencias e ingredientes</small></span>
+          <i class="ri-arrow-right-s-line ms-auto" aria-hidden="true"></i>
+        </a>
+        <a routerLink="/settings" class="shortcut-link">
+          <span class="shortcut-icon"><i class="ri-settings-3-line" aria-hidden="true"></i></span>
+          <span><strong>Configurar el local</strong><small>Nombre y datos del restaurante</small></span>
+          <i class="ri-arrow-right-s-line ms-auto" aria-hidden="true"></i>
+        </a>
+      </div>
+    </aside>
+  </div>
+</section>

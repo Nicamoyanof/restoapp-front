@@ -1,13 +1,19 @@
 {
-  "name": "Mi App de Comandas",
-  "short_name": "Comandas",
-  "description": "App offline para comandas",
+  "name": "Mesero Online",
+  "short_name": "Mesero",
+  "description": "Gestión de restaurante y comandas",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#1976d2",
   "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
     {
       "src": "icons/icon-192x192.png",
       "sizes": "192x192",

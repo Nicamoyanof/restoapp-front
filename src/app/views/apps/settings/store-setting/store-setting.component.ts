@@ -37,7 +37,7 @@ export class StoreSettingComponent implements OnInit {
     if (!this.isEdit) {
       this.clientService.createClient(this.storeName).subscribe(() => {
         this.isEdit = true;
-        this.clientService.getClient();
+        this.clientService.refreshClient();
         // agregar  swetalert
         Swal.fire({
           title: 'Éxito',
