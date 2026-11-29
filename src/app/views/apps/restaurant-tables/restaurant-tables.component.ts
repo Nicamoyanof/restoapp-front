@@ -1,5 +1,6 @@
 import { RestaurantTablesService } from '@/app/services/restaurant-tables.service';
 import { NgClass } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, TemplateRef, ViewChild } from '@angular/core';
 import {
   Form,
@@ -54,8 +55,17 @@ export class RestaurantTablesComponent implements OnInit {
 
   get canForceReleaseTable(): boolean {
     const table = this.tableSelected;
-    return !!table && [2, 3, 4].includes(table.status)
-      && !table.currentOrderId && !table.order?.id;
+    if (!table || ![2, 3, 4].includes(table.status)) {
+      return false;
+    }
+
+    const order = table.order;
+    if (!table.currentOrderId && !order?.id) {
+      return true;
+    }
+
+    return table.status !== 4 && !!order?.id && order.id === table.currentOrderId
+      && [0, 1, 2, 4].includes(order.status) && order.items?.length === 0;
   }
 
   constructor(
@@ -283,13 +293,15 @@ export class RestaurantTablesComponent implements OnInit {
       return;
     }
 
-    const { id, number } = this.tableSelected;
+    const { id, number, currentOrderId } = this.tableSelected;
     this.isReleasingTable = true;
 
     try {
       const { isConfirmed } = await Swal.fire({
         title: `¿Forzar la liberación de la mesa ${number}?`,
-        text: 'La mesa quedará disponible para volver a ocuparse.',
+        text: currentOrderId
+          ? 'Se cancelará la orden vacía y la mesa quedará libre.'
+          : 'La mesa quedará disponible para volver a ocuparse.',
         icon: 'warning',
         showCancelButton: true,
         confirmButtonText: 'Liberar mesa',
@@ -300,7 +312,7 @@ export class RestaurantTablesComponent implements OnInit {
         return;
       }
 
-      await firstValueFrom(this.restaurantTablesService.freeTable(id, {}));
+      await firstValueFrom(this.restaurantTablesService.forceReleaseTable(id, currentOrderId ?? null));
       if (this.tableSelected?.id === id) {
         this.offcanvasService.dismiss();
         this.tableSelected = null;
@@ -309,8 +321,11 @@ export class RestaurantTablesComponent implements OnInit {
       }
       this.loadTables();
       await Swal.fire('Éxito', 'Mesa liberada correctamente', 'success');
-    } catch {
-      await Swal.fire('Error', 'Hubo un error al liberar la mesa', 'error');
+    } catch (error) {
+      const message = error instanceof HttpErrorResponse && typeof error.error?.detail === 'string'
+        ? error.error.detail
+        : 'Hubo un error al liberar la mesa';
+      await Swal.fire('Error', message, 'error');
     } finally {
       this.isReleasingTable = false;
     }

@@ -41,6 +41,10 @@ export class RestaurantTablesService {
     return this.http.put(`/api/Table/${tableId}/Release`, body);
   }
 
+  forceReleaseTable(tableId: number, orderId: number | null) {
+    return this.http.put<void>(`/api/Table/${tableId}/ForceRelease`, { orderId });
+  }
+
   outOfServiceTable(tableId: number, body: any) {
     return this.http.put(`/api/Table/${tableId}/OutOfService`, body);
   }
