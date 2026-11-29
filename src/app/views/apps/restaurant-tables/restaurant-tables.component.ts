@@ -54,7 +54,8 @@ export class RestaurantTablesComponent implements OnInit {
 
   get canForceReleaseTable(): boolean {
     const table = this.tableSelected;
-    return !!table && [2, 3, 4].includes(table.status) && !table.order?.id;
+    return !!table && [2, 3, 4].includes(table.status)
+      && !table.currentOrderId && !table.order?.id;
   }
 
   constructor(
