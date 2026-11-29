@@ -15,6 +15,7 @@ import {
   NgbModalOptions,
   NgbOffcanvas,
 } from '@ng-bootstrap/ng-bootstrap';
+import { firstValueFrom } from 'rxjs';
 import Swal from 'sweetalert2';
 import { OrderSummaryComponent } from '../pos/component/order-summary/order-summary.component';
 import { ProductService } from '@/app/services/product.service';
@@ -49,6 +50,12 @@ export class RestaurantTablesComponent implements OnInit {
   @ViewChild('ticket') ticketModalRef!: TemplateRef<any>;
   @ViewChild('centered') centeredModalRef!: TemplateRef<any>;
   isEditing: boolean = false;
+  isReleasingTable = false;
+
+  get canForceReleaseTable(): boolean {
+    const table = this.tableSelected;
+    return !!table && [2, 3, 4].includes(table.status) && !table.order?.id;
+  }
 
   constructor(
     private readonly restaurantTablesService: RestaurantTablesService,
@@ -268,6 +275,44 @@ export class RestaurantTablesComponent implements OnInit {
     this.formGroupStateTable.reset();
     this.formGroup.reset();
     this.offcanvasService.dismiss();
+  }
+
+  async forceReleaseTable() {
+    if (!this.canForceReleaseTable || this.isReleasingTable) {
+      return;
+    }
+
+    const { id, number } = this.tableSelected;
+    this.isReleasingTable = true;
+
+    try {
+      const { isConfirmed } = await Swal.fire({
+        title: `¿Forzar la liberación de la mesa ${number}?`,
+        text: 'La mesa quedará disponible para volver a ocuparse.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Liberar mesa',
+        cancelButtonText: 'Cancelar',
+      });
+
+      if (!isConfirmed) {
+        return;
+      }
+
+      await firstValueFrom(this.restaurantTablesService.freeTable(id, {}));
+      if (this.tableSelected?.id === id) {
+        this.offcanvasService.dismiss();
+        this.tableSelected = null;
+        this.formGroupStateTable.reset();
+        this.tipAmount = 0;
+      }
+      this.loadTables();
+      await Swal.fire('Éxito', 'Mesa liberada correctamente', 'success');
+    } catch {
+      await Swal.fire('Error', 'Hubo un error al liberar la mesa', 'error');
+    } finally {
+      this.isReleasingTable = false;
+    }
   }
 
   payAndFreeTable() {
