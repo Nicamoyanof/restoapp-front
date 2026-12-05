@@ -6,6 +6,22 @@ export interface LocalPrinter {
   isDefault: boolean;
 }
 
+export type PrintingStage = 'discovery' | 'printing';
+export type PrintingFailureReason =
+  | 'no_printers' | 'invalid_list' | 'unreachable' | 'timeout' | 'http_error' | 'unexpected' | 'paper_not_printed';
+
+export interface PrintingFailure {
+  stage: PrintingStage;
+  reason: PrintingFailureReason;
+  httpStatus?: number;
+}
+
+export interface PrintingIncident extends PrintingFailure {
+  occurredAt: string;
+  clientId: number;
+  clientName: string | null;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -25,5 +41,15 @@ export class PrinterService {
       body,
       { observe: 'response', responseType: 'text' },
     );
+  }
+
+  reportFailure(failure: PrintingFailure) {
+    return this.http.post<void>('/api/PrintingDiagnostics', failure);
+  }
+
+  getRecentFailures(clientId: number | null) {
+    return this.http.get<PrintingIncident[]>('/api/PrintingDiagnostics', {
+      params: clientId ? { 'ngsw-bypass': 'true', clientId } : { 'ngsw-bypass': 'true' },
+    });
   }
 }

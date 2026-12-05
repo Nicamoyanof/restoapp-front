@@ -41,6 +41,12 @@ import { CountStockComponent } from './apps/inventory/count-stock/count-stock.co
 
 export const VIEWS_ROUTES: Route[] = [
   {
+    path: 'soporte/impresion',
+    loadComponent: () => import('./apps/printing-support/printing-support.component')
+      .then(module => module.PrintingSupportComponent),
+    data: { title: 'Soporte de impresión' },
+  },
+  {
     path: 'index',
     component: DashboardComponent,
     data: { title: 'Inicio' },

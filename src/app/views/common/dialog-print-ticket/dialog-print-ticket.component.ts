@@ -1,4 +1,4 @@
-import { LocalPrinter, PrinterService } from '@/app/services/printer.service';
+import { LocalPrinter, PrinterService, PrintingFailure, PrintingStage } from '@/app/services/printer.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -22,6 +22,8 @@ export class DialogPrintTicketComponent implements OnInit {
   printing = false;
   diagnosis: Feedback | null = null;
   printResult: Feedback | null = null;
+  supportReport: Feedback | null = null;
+  reporting = false;
 
   constructor(private readonly printerService: PrinterService) {}
 
@@ -41,12 +43,14 @@ export class DialogPrintTicketComponent implements OnInit {
     try {
       const printers = await firstValueFrom(this.printerService.getPrinters().pipe(timeout(8000)));
       if (!Array.isArray(printers) || printers.some(printer => typeof printer?.name !== 'string' || !printer.name.trim())) {
+        this.reportFailure({ stage: 'discovery', reason: 'invalid_list' });
         this.diagnosis = { tone: 'danger', text: 'El instalador respondió con una lista de impresoras inválida.' };
         return;
       }
 
       this.printers = printers;
       if (printers.length === 0) {
+        this.reportFailure({ stage: 'discovery', reason: 'no_printers' });
         this.diagnosis = { tone: 'warning', text: 'El Instalador RestoApp está conectado, pero no detectó impresoras en esta computadora.' };
         return;
       }
@@ -59,6 +63,7 @@ export class DialogPrintTicketComponent implements OnInit {
         text: `Instalador RestoApp conectado. Impresoras detectadas: ${printers.length}. Elegí tu ticketera en la lista.`,
       };
     } catch (error) {
+      this.reportHttpFailure('discovery', error);
       this.diagnosis = this.getErrorFeedback('Printers', error);
     } finally {
       this.checking = false;
@@ -68,10 +73,11 @@ export class DialogPrintTicketComponent implements OnInit {
   async printTicket(): Promise<void> {
     const order = this.order;
     const printerName = this.selectedPrinter;
-    if (this.checking || this.printing || !order?.id || !this.printers.some(printer => printer.name === printerName)) return;
+    if (this.checking || this.printing || this.reporting || !order?.id || !this.printers.some(printer => printer.name === printerName)) return;
 
     this.printing = true;
     this.printResult = null;
+    this.supportReport = null;
 
     try {
       const response = await firstValueFrom(this.printerService.postTicket({ printerName, order }).pipe(timeout(20000)));
@@ -80,10 +86,43 @@ export class DialogPrintTicketComponent implements OnInit {
         text: `El instalador recibió el ticket para «${printerName}» (HTTP ${response.status}). Si no salió papel, revisá la cola de impresión de esa ticketera.`,
       };
     } catch (error) {
+      this.reportHttpFailure('printing', error);
       this.printResult = this.getErrorFeedback('PrintOrder', error);
     } finally {
       this.printing = false;
     }
+  }
+
+  async reportMissingPaper(): Promise<void> {
+    if (this.reporting || this.printResult?.tone !== 'success' || this.supportReport?.tone === 'success') return;
+
+    this.reporting = true;
+    try {
+      await firstValueFrom(this.printerService.reportFailure({
+        stage: 'printing',
+        reason: 'paper_not_printed',
+      }).pipe(timeout(5000)));
+      this.supportReport = { tone: 'success', text: 'Aviso enviado a soporte.' };
+    } catch {
+      this.supportReport = { tone: 'danger', text: 'No se pudo enviar el aviso. Volvé a intentar.' };
+    } finally {
+      this.reporting = false;
+    }
+  }
+
+  private reportHttpFailure(stage: PrintingStage, error: unknown): void {
+    if (error instanceof TimeoutError) {
+      this.reportFailure({ stage, reason: 'timeout' });
+    } else if (error instanceof HttpErrorResponse && error.status > 0) {
+      this.reportFailure({ stage, reason: 'http_error', httpStatus: error.status });
+    } else {
+      const reason = error instanceof HttpErrorResponse ? 'unreachable' : 'unexpected';
+      this.reportFailure({ stage, reason });
+    }
+  }
+
+  private reportFailure(failure: PrintingFailure): void {
+    this.printerService.reportFailure(failure).pipe(timeout(5000)).subscribe({ error: () => {} });
   }
 
   private getErrorFeedback(action: 'Printers' | 'PrintOrder', error: unknown): Feedback {

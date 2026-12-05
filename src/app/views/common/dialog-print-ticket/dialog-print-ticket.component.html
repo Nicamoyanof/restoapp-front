@@ -31,6 +31,14 @@
         @if (printResult) {
         <div class="alert mt-3 mb-0" [class]="'alert-' + printResult.tone">{{ printResult.text }}</div>
         }
+        @if (printResult?.tone === 'success' && supportReport?.tone !== 'success') {
+        <button type="button" class="btn btn-link px-0 mt-1" (click)="reportMissingPaper()" [disabled]="reporting">
+          {{ reporting ? 'Avisando a soporte…' : 'Reportar que no salió el papel' }}
+        </button>
+        }
+        @if (supportReport) {
+        <div class="alert mt-3 mb-0" [class]="'alert-' + supportReport.tone">{{ supportReport.text }}</div>
+        }
       </div>
     </div>
     <div class="modal-footer">
@@ -38,7 +46,7 @@
         [disabled]="checking || printing">Diagnosticar ticketera</button>
       <button type="button" class="btn btn-secondary" (click)="closeModal.emit()">Cerrar</button>
       <button type="button" class="btn btn-primary" (click)="printTicket()"
-        [disabled]="checking || printing || !selectedPrinter || !order?.id">
+        [disabled]="checking || printing || reporting || !selectedPrinter || !order?.id">
         {{ printing ? 'Enviando…' : 'Imprimir ticket' }}
       </button>
     </div>
