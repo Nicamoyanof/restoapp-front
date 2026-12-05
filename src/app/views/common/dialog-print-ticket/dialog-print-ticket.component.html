@@ -2,29 +2,45 @@
   <div class="modal-content">
     <div class="modal-header">
       <h5 class="modal-title" id="exampleModalCenterTitle">Imprimir Ticket</h5>
-      <button type="button" class="btn-close" aria-label="Close" (click)="closeModalFunc()"></button>
+      <button type="button" class="btn-close" aria-label="Cerrar" (click)="closeModal.emit()"></button>
     </div>
     <div class="modal-body">
       <div class="row">
         <div class="col-12">
           <div class="form-group">
-            <label for="ticketSelect">Seleccione el ticket a imprimir:</label>
-            <select id="ticketSelect" class="form-control" [(ngModel)]="selectedTicketId">
-              @for (ticket of tickets; track $index) {
-              <option [value]="ticket.name">
-                {{ ticket.name }}
+            <label for="ticketSelect" class="form-label">Ticketera</label>
+            <select id="ticketSelect" class="form-select" [(ngModel)]="selectedPrinter"
+              [disabled]="checking || printing || printers.length === 0">
+              <option value="" disabled>Elegí una ticketera</option>
+              @for (printer of printers; track $index) {
+              <option [value]="printer.name">
+                {{ printer.name }}
               </option>
               }
             </select>
           </div>
         </div>
       </div>
+      <div aria-live="polite">
+        @if (checking) {
+        <p class="mt-3 mb-0">Buscando impresoras en esta computadora…</p>
+        }
+        @if (diagnosis) {
+        <div class="alert mt-3 mb-0" [class]="'alert-' + diagnosis.tone">{{ diagnosis.text }}</div>
+        }
+        @if (printResult) {
+        <div class="alert mt-3 mb-0" [class]="'alert-' + printResult.tone">{{ printResult.text }}</div>
+        }
+      </div>
     </div>
     <div class="modal-footer">
-      <!-- imprimir ticket -->
-      <button type="button" class="btn btn-primary" (click)="printTicket()">Imprimir Ticket</button>
-      <button type="button" class="btn btn-secondary" (click)="closeModalFunc()">Cerrar</button>
-      <!-- <button type="button" class="btn btn-primary">Save changes</button> -->
+      <button type="button" class="btn btn-outline-primary me-auto" (click)="diagnosePrinter()"
+        [disabled]="checking || printing">Diagnosticar ticketera</button>
+      <button type="button" class="btn btn-secondary" (click)="closeModal.emit()">Cerrar</button>
+      <button type="button" class="btn btn-primary" (click)="printTicket()"
+        [disabled]="checking || printing || !selectedPrinter || !order?.id">
+        {{ printing ? 'Enviando…' : 'Imprimir ticket' }}
+      </button>
     </div>
   </div>
 </div>

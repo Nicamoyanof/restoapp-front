@@ -14,7 +14,6 @@ import { PaymentMethodService } from '@/app/services/payment-method.service';
 import { RestaurantTablesService } from '@/app/services/restaurant-tables.service';
 import { RouterLink, RouterModule } from '@angular/router';
 import { DialogPrintTicketComponent } from '@views/common/dialog-print-ticket/dialog-print-ticket.component';
-import { PrinterService } from '@/app/services/printer.service';
 import Swal from 'sweetalert2';
 
 @Component({
@@ -74,7 +73,6 @@ export class HistoricalOrdersComponent implements OnInit {
     private paymentMethodService: PaymentMethodService,
     private tableRestaurantService: RestaurantTablesService,
     private modalService: NgbModal,
-    private printService: PrinterService
   ) {}
 
   ngOnInit(): void {
@@ -191,20 +189,6 @@ export class HistoricalOrdersComponent implements OnInit {
     // Aquí puedes implementar la lógica para imprimir el ticket
     // Por ejemplo, podrías abrir una nueva ventana con el contenido del ticket y llamar a window.print()
     this.orderService.print(this.selectedOrder.id).subscribe((response) => {});
-  }
-
-  closeModalFunc(event: string) {
-    if (event !== 'close') {
-      let body = {
-        printerName: event,
-        order: this.selectedOrder,
-      };
-      this.printService.postTicket(body).subscribe((response) => {
-        this.modalService.dismissAll();
-      });
-    } else {
-      this.modalService.dismissAll();
-    }
   }
 
   deleteOrder(orderId: number) {
