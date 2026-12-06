@@ -48,8 +48,9 @@ export class PrinterService {
   }
 
   getRecentFailures(clientId: number | null) {
-    return this.http.get<PrintingIncident[]>('/api/PrintingDiagnostics', {
-      params: clientId ? { 'ngsw-bypass': 'true', clientId } : { 'ngsw-bypass': 'true' },
+    const params = { 'ngsw-bypass': 'true', includeScope: true };
+    return this.http.get<{ canViewAll: boolean; incidents: PrintingIncident[] }>('/api/PrintingDiagnostics', {
+      params: clientId ? { ...params, clientId } : params,
     });
   }
 }

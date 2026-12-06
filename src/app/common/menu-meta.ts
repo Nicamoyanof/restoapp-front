@@ -165,6 +165,12 @@ export const MENU = [
     link: '/order-historical',
   },
   {
+    key: 'printing-support',
+    label: 'Soporte de impresión',
+    icon: 'ri-printer-line',
+    link: '/soporte/impresion',
+  },
+  {
     key: 'settings',
     label: 'Configuración',
     icon: 'ri-store-3-line',

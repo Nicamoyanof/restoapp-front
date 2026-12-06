@@ -4,17 +4,22 @@
   </div>
   <div class="card-body">
     @if (forbidden) {
-    <p class="alert alert-warning mb-0" role="alert">Esta cuenta no tiene acceso al panel de soporte.</p>
+    <p class="alert alert-warning mb-0" role="alert">Esta cuenta no tiene un comercio asociado ni acceso de soporte.</p>
     } @else {
     <form class="d-flex flex-wrap align-items-end gap-2 mb-3" (ngSubmit)="load()">
+      @if (canViewAll) {
       <div>
         <label for="printing-client" class="form-label">ID del comercio</label>
         <input id="printing-client" class="form-control" name="clientId" type="number" min="1" step="1"
-          placeholder="Todos los comercios" [(ngModel)]="clientId" [disabled]="loading">
+          placeholder="Sin filtro" [(ngModel)]="clientId" [disabled]="loading">
       </div>
+      }
       <button type="submit" class="btn btn-primary" [disabled]="loading">Actualizar</button>
     </form>
-    <p class="text-muted">Hasta 200 incidentes de los últimos 14 días. Horario local de esta computadora.</p>
+    @if (!loading && !error) {
+    <p class="text-muted">{{ canViewAll ? 'Vista de soporte: todos los comercios.' : 'Vista de tu comercio.' }}
+      Hasta 200 incidentes de los últimos 14 días. Horario local de esta computadora.</p>
+    }
 
     @if (loading) {
     <p role="status">Cargando incidentes…</p>

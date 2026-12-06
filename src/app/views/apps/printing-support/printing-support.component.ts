@@ -25,6 +25,7 @@ export class PrintingSupportComponent implements OnInit {
   clientId: number | null = null;
   incidents: PrintingIncident[] = [];
   loading = false;
+  canViewAll = false;
   forbidden = false;
   error = '';
 
@@ -40,7 +41,9 @@ export class PrintingSupportComponent implements OnInit {
     this.forbidden = false;
     this.incidents = [];
     try {
-      this.incidents = await firstValueFrom(this.printerService.getRecentFailures(this.clientId).pipe(timeout(10000)));
+      const result = await firstValueFrom(this.printerService.getRecentFailures(this.clientId).pipe(timeout(10000)));
+      this.canViewAll = result.canViewAll;
+      this.incidents = result.incidents;
     } catch (error) {
       this.forbidden = error instanceof HttpErrorResponse && error.status === 403;
       if (!this.forbidden) this.error = 'No se pudieron cargar los problemas de impresión.';
