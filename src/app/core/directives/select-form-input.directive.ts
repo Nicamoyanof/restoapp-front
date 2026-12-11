@@ -26,6 +26,7 @@ export class SelectFormInputDirective
   implements AfterViewInit, OnChanges, OnDestroy
 {
   @Input() options?: any;
+  @Input() choiceItems?: ChoiceItem[];
   @Input() tigerValue? = new EventEmitter<string>(); // reset externo
   @Input() reloadChoices? = new EventEmitter<void | ChoiceItem[]>(); // 🔁 payload o void
   @Input() defaultValue?: string | number; // value/id a seleccionar
@@ -44,7 +45,11 @@ export class SelectFormInputDirective
     });
 
     // Carga inicial (DOM) + default
-    this.refreshFromDOM();
+    if (this.choiceItems !== undefined) {
+      this.updateChoices(this.choiceItems);
+    } else {
+      this.refreshFromDOM();
+    }
     this.applyDefault();
 
     // Reset externo
@@ -71,6 +76,10 @@ export class SelectFormInputDirective
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (changes['choiceItems'] && this.choices) {
+      this.updateChoices(this.choiceItems ?? []);
+      this.applyDefault();
+    }
     if (changes['defaultValue'] && this.choices) {
       queueMicrotask(() => this.applyDefault());
     }
@@ -95,8 +104,8 @@ export class SelectFormInputDirective
   }
 
   private updateChoices(items: ChoiceItem[]) {
-    this.choices!.clearChoices();
-    this.choices!.setChoices(items, 'value', 'label', true);
+    this.choices!.clearInput();
+    this.choices!.setChoices(items, 'value', 'label', true, true, true);
   }
 
   private applyDefault() {

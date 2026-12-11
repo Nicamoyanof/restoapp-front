@@ -186,6 +186,7 @@
           <select selectFormInput class="form-control" id="category" data-choices data-choices-groups
             data-placeholder="Select Category" [(ngModel)]="categorySelected"
             (ngModelChange)="filterProductsByCategory()">
+            <option value="">Todas las categorías</option>
             @for (item of categoriesProducts; track item.categoryId) {
             <option [value]="item.categoryId">{{ item.name }}</option>
             }
@@ -193,21 +194,17 @@
         </div>
       </div>
       }
-      @if (productsFiltered.length > 0) {
       <div class="">
         <div class="mb-3">
           <label for="product" class="form-label">Producto</label>
-          <select selectFormInput [reloadChoices]="reloadChoices" class="form-control" id="product" data-choices
+          <select selectFormInput [choiceItems]="productChoices" class="form-control" id="product" data-choices
             data-choices-groups data-placeholder="Select Product" [(ngModel)]="productSelected">
-            @for (item of productsFiltered; track item.productId) {
-            <option [value]="item.productId">
-              {{ item.name }} - $ {{ item.price | number:'1.2-2' }}
-            </option>
-            }
           </select>
+          @if (productsFiltered.length === 0) {
+          <p class="text-muted mt-2">No hay productos en esta categoría.</p>
+          }
         </div>
       </div>
-      }
       <div class="mb-3">
         <label for="seatingCapacity" class="col-form-label">Cantidad:</label>
         <input type="number" class="form-control" id="seatingCapacity" [(ngModel)]="qty" [max]="getProdMaxLength()"
@@ -235,7 +232,7 @@
       <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"
         (click)="modal.close('click')">Cancelar</button>
       <button type="button" class="btn btn-primary" (click)="addItem()"
-        [disabled]="productSelected === null">Agregar</button>
+        [disabled]="!productSelected">Agregar</button>
     </div>
   </div>
 </ng-template>

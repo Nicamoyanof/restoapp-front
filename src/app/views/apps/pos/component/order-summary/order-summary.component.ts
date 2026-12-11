@@ -6,10 +6,10 @@ import {
   EventEmitter,
   Input,
   NgZone,
-  OnInit,
+  OnChanges,
   Output,
   TemplateRef,
-  ViewChild,
+  SimpleChanges,
 } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { SelectFormInputDirective } from '@core/directives/select-form-input.directive';
@@ -36,13 +36,14 @@ import Swal from 'sweetalert2';
   templateUrl: './order-summary.component.html',
   styles: ``,
 })
-export class OrderSummaryComponent implements OnInit, AfterViewInit {
+export class OrderSummaryComponent implements OnChanges, AfterViewInit {
   value: number = 1;
   meatValue: number = 2;
   indianValue: number = 2;
   @Input() categoriesProducts: any[] = [];
   @Input() products: any[] = [];
   productsFiltered: any[] = [];
+  productChoices: { value: string; label: string; selected?: boolean }[] = [];
   qty: number = 0;
   specialRequest: string = '';
   @Output() addItemEvent = new EventEmitter<any>();
@@ -52,10 +53,8 @@ export class OrderSummaryComponent implements OnInit, AfterViewInit {
   selectedPayment: any = null;
   discount: number = 0; // Descuento en porcentaje
   @Output() refreshOrder = new EventEmitter<void>();
-  reloadChoices = new EventEmitter<any>();
   categorySelected: string | number | null = null;
   productSelected: string | number | null = null;
-  @ViewChild('prodSel') prodSel!: SelectFormInputDirective;
   @Input() isEditing: boolean = false;
 
   constructor(
@@ -66,9 +65,10 @@ export class OrderSummaryComponent implements OnInit, AfterViewInit {
     this.productsFiltered = this.products;
   }
 
-  ngOnInit(): void {
-    this.productsFiltered = this.products;
-    this.filterProductsByCategory();
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['products']) {
+      this.filterProductsByCategory();
+    }
   }
 
   ngAfterViewInit(): void {
@@ -181,7 +181,11 @@ export class OrderSummaryComponent implements OnInit, AfterViewInit {
       label: `${p.name} - $ ${p.price.toFixed(2)}`,
     }));
 
-    this.reloadChoices.emit(items); // ✅ carga directa en Choices
+    // Choices owns these options; Angular must not also render them with @for.
+    this.productChoices = [
+      { value: '', label: 'Seleccionar producto', selected: true },
+      ...items,
+    ];
   }
   getProductName(item: any): string {
     const product = this.products.find(
