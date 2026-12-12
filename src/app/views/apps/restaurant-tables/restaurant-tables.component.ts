@@ -1,5 +1,6 @@
 import { RestaurantTablesService } from '@/app/services/restaurant-tables.service';
-import { NgClass } from '@angular/common';
+import { DecimalPipe, NgClass } from '@angular/common';
+import { getOrderPaymentAmounts } from '@common/order-payment';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, TemplateRef, ViewChild } from '@angular/core';
 import {
@@ -32,6 +33,7 @@ import { DialogPrintTicketComponent } from '@views/common/dialog-print-ticket/di
     FormsModule,
     NgbModalModule,
     NgClass,
+    DecimalPipe,
     OrderSummaryComponent,
     DialogPrintTicketComponent,
   ],
@@ -39,6 +41,7 @@ import { DialogPrintTicketComponent } from '@views/common/dialog-print-ticket/di
   styleUrl: './restaurant-tables.component.scss',
 })
 export class RestaurantTablesComponent implements OnInit {
+  readonly paymentAmounts = getOrderPaymentAmounts;
   formGroup: FormGroup;
   formGroupStateTable: FormGroup;
   tables: any[] = []; // Aquí puedes almacenar las mesas obtenidas de la API

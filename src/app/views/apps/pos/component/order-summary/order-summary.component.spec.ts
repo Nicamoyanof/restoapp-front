@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NgbModal, NgbModalConfig } from '@ng-bootstrap/ng-bootstrap';
 import { OrdersService } from '@/app/services/orders.service';
+import { of, Subject } from 'rxjs';
+import Swal from 'sweetalert2';
 
 import { OrderSummaryComponent } from './order-summary.component';
 
@@ -8,11 +10,16 @@ describe('OrderSummaryComponent', () => {
   let component: OrderSummaryComponent;
   let fixture: ComponentFixture<OrderSummaryComponent>;
   let modal: NgbModal;
+  let orders: jasmine.SpyObj<OrdersService>;
 
   beforeEach(async () => {
+    orders = jasmine.createSpyObj<OrdersService>('OrdersService', ['closeOrder', 'changePaymentMethod']);
+    orders.closeOrder.and.returnValue(of(null));
+    orders.changePaymentMethod.and.returnValue(of(null));
+    spyOn(Swal, 'fire').and.stub();
     await TestBed.configureTestingModule({
       imports: [OrderSummaryComponent],
-      providers: [{ provide: OrdersService, useValue: {} }],
+      providers: [{ provide: OrdersService, useValue: orders }],
     })
     .compileComponents();
 
@@ -37,10 +44,56 @@ describe('OrderSummaryComponent', () => {
   afterEach(() => modal.dismissAll());
 
   async function renderModal() {
-    fixture.nativeElement.querySelector('.card-actions a').click();
+    fixture.nativeElement.querySelector('.card-header button').click();
     fixture.detectChanges();
     await fixture.whenStable();
   }
+
+  function setPaymentMethods() {
+    fixture.componentRef.setInput('paymentMethods', [
+      { paymentMethodId: 3, name: 'Efectivo', discountPercent: 10 },
+      { paymentMethodId: 4, name: 'Tarjeta', discountPercent: 5 },
+    ]);
+    fixture.componentRef.setInput('order', { id: 1, items: [], total: 1000 });
+    fixture.detectChanges();
+  }
+
+  it('suggests the method discount and applies a custom percentage only to the order', () => {
+    setPaymentMethods();
+    component.selectedPaymentId = 3;
+    expect(component.paymentAmounts.totalCents).toBe(90000);
+    component.discountOverride = 12.5;
+    component.selectedPaymentId = 4;
+    expect(component.paymentAmounts.totalCents).toBe(87500);
+    component.closeOrder();
+    expect(orders.closeOrder).toHaveBeenCalledOnceWith(1, { paymentMethodId: 4, discountPercent: 12.5 });
+  });
+
+  it('sends zero explicitly when the discount is removed and rejects an invalid percentage', () => {
+    setPaymentMethods();
+    component.selectedPaymentId = 3;
+    component.discountOverride = 100.01;
+    component.closeOrder();
+    expect(orders.closeOrder).not.toHaveBeenCalled();
+    component.discountOverride = 0;
+    component.closeOrder();
+    expect(orders.closeOrder).toHaveBeenCalledOnceWith(1, { paymentMethodId: 3, discountPercent: 0 });
+  });
+
+  it('prevents a duplicate close and leaves an offline close pending', () => {
+    setPaymentMethods();
+    const response = new Subject<{ offlineQueued?: boolean } | null>();
+    orders.closeOrder.and.returnValue(response);
+    spyOn(component.refreshOrder, 'emit');
+    component.selectedPaymentId = 3;
+    component.closeOrder();
+    component.closeOrder();
+    expect(orders.closeOrder).toHaveBeenCalledTimes(1);
+    response.next({ offlineQueued: true });
+    response.complete();
+    expect(component.paymentQueued).toBeTrue();
+    expect(component.refreshOrder.emit).not.toHaveBeenCalled();
+  });
 
   async function selectCategory(value: string) {
     const wrapper = document.querySelector('#category')!.closest('.choices')!;

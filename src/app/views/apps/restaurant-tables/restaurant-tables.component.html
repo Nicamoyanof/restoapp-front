@@ -134,7 +134,13 @@
       }
       @else if (tableSelected?.status == 4 && tableSelected?.order?.id)
       {
-      <!-- agrergar un boton de liberar mesa y un input para agregar propina a la mesa -->
+      @let amounts = paymentAmounts(tableSelected.order.total, tableSelected.order.discount);
+      <div class="alert alert-success">
+        <strong>Total cobrado: ${{ amounts.totalCents / 100 | number:'1.2-2' }}</strong>
+        @if (amounts.discountCents > 0) {
+          <p class="mb-0">Descuento aplicado: ${{ amounts.discountCents / 100 | number:'1.2-2' }}</p>
+        }
+      </div>
       <div class="mb-3">
         <label for="tipAmount" class="col-form-label">Propina:</label>
         $ <input type="number" class="form-control" id="tipAmount" [(ngModel)]="tipAmount" placeholder="Ej: 5">
@@ -145,7 +151,7 @@
           Ticket</button>
       </div>
       <div class="mb-3 text-end">
-        <button type="button" class="btn btn-success" (click)="payAndFreeTable()">Pagar y Liberar Mesa</button>
+        <button type="button" class="btn btn-success" (click)="payAndFreeTable()">Liberar mesa</button>
       </div>
 
       }

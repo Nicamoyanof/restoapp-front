@@ -1,7 +1,7 @@
 import { OrdersService } from '@/app/services/orders.service';
-import { CurrencyPipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
+import { getOrderPaymentAmounts } from '@common/order-payment';
 import {
-  AfterViewInit,
   Component,
   EventEmitter,
   Input,
@@ -20,7 +20,14 @@ import {
   NgbTooltip,
 } from '@ng-bootstrap/ng-bootstrap';
 import { NouisliderModule } from 'ng2-nouislider';
+import { finalize } from 'rxjs';
 import Swal from 'sweetalert2';
+
+interface CheckoutPaymentMethod {
+  paymentMethodId: number;
+  name: string;
+  discountPercent?: number;
+}
 
 @Component({
   selector: 'app-order-summary',
@@ -44,9 +51,21 @@ import Swal from 'sweetalert2';
     .order-quantity {
       width: 3rem;
     }
+
+    .payment-option {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-height: 2.75rem;
+      cursor: pointer;
+    }
+
+    .discount-input {
+      max-width: 9rem;
+    }
   `,
 })
-export class OrderSummaryComponent implements OnChanges, AfterViewInit {
+export class OrderSummaryComponent implements OnChanges {
   value: number = 1;
   meatValue: number = 2;
   indianValue: number = 2;
@@ -59,9 +78,11 @@ export class OrderSummaryComponent implements OnChanges, AfterViewInit {
   @Output() addItemEvent = new EventEmitter<any>();
   @Output() updateItemInOrder = new EventEmitter<any>();
   @Input() order: any = null;
-  @Input() paymentMethods: any[] = [];
-  selectedPayment: any = null;
-  discount: number = 0; // Descuento en porcentaje
+  @Input() paymentMethods: CheckoutPaymentMethod[] = [];
+  selectedPaymentId: number | null = null;
+  discountOverride?: number | null;
+  isSubmittingPayment = false;
+  paymentQueued = false;
   @Output() refreshOrder = new EventEmitter<void>();
   categorySelected: string | number | null = null;
   productSelected: string | number | null = null;
@@ -79,19 +100,41 @@ export class OrderSummaryComponent implements OnChanges, AfterViewInit {
     if (changes['products']) {
       this.filterProductsByCategory();
     }
+    const orderChange = changes['order'];
+    if (orderChange && orderChange.previousValue?.id !== this.order?.id) {
+      this.selectedPaymentId = this.order?.paymentMethod || null;
+      this.discountOverride = undefined;
+      this.paymentQueued = false;
+    }
   }
 
-  ngAfterViewInit(): void {
-    if (this.order.paymentMethod) {
-      this.selectedPayment = this.paymentMethods.find(
-        (p) => p.paymentMethodId === this.order.paymentMethod,
-      )?.name;
-      this.discount =
-        this.order.discount ??
-        this.paymentMethods.find(
-          (p) => p.paymentMethodId === this.order.paymentMethod,
-        )?.discountPercent;
+  get selectedPayment(): CheckoutPaymentMethod | undefined {
+    return this.paymentMethods.find(method => method.paymentMethodId === this.selectedPaymentId);
+  }
+
+  get suggestedDiscount(): number {
+    return this.selectedPayment?.discountPercent ?? 0;
+  }
+
+  get discountPercent(): number | null {
+    if (this.isEditing && this.order?.paymentMethod === this.selectedPaymentId) {
+      return this.order?.discount ?? this.suggestedDiscount;
     }
+    return this.discountOverride === undefined ? this.suggestedDiscount : this.discountOverride;
+  }
+
+  get validDiscount(): boolean {
+    const discount = this.discountPercent;
+    return discount !== null && Number.isFinite(discount) && discount >= 0
+      && discount <= 100 && Number(discount.toFixed(2)) === discount;
+  }
+
+  get paymentAmounts() {
+    return getOrderPaymentAmounts(this.order?.total ?? 0, this.discountPercent ?? 0);
+  }
+
+  get paymentBusy(): boolean {
+    return this.isSubmittingPayment || this.paymentQueued;
   }
 
   // Handlers for the first counter:
@@ -217,75 +260,38 @@ export class OrderSummaryComponent implements OnChanges, AfterViewInit {
     );
   }
 
-  getSubtotal(order: any): number {
-    return order.items.reduce(
-      (total: number, item: any) => total + item.unitPrice * item.quantity,
-      0,
-    );
-  }
-
-  onPaymentMethodChange(event: any) {
-    this.selectedPayment = event;
-    this.discount =
-      this.paymentMethods.find((method) => method.name === event)
-        ?.discountPercent || 0;
-  }
-
   closeOrder() {
-    if (!this.selectedPayment) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Método de pago requerido',
-        text: 'Por favor, selecciona un método de pago antes de cerrar la orden.',
-      });
-      return;
-    }
+    const paymentMethodId = this.selectedPayment?.paymentMethodId;
+    if (!paymentMethodId || this.paymentBusy || (!this.isEditing && !this.validDiscount)) return;
 
-    var paymentMethodId = this.paymentMethods.find(
-      (method) => method.name === this.selectedPayment,
-    )?.paymentMethodId;
+    this.isSubmittingPayment = true;
+    const discountPercent = this.discountPercent ?? this.suggestedDiscount;
+    const request = this.isEditing
+      ? this.orderService.changePaymentMethod(this.order.id, paymentMethodId)
+      : this.orderService.closeOrder(this.order.id, { paymentMethodId, discountPercent });
 
-    if (this.isEditing) {
-      this.orderService
-        .changePaymentMethod(this.order.id, paymentMethodId!)
-        .subscribe({
-          next: () => {
-            Swal.fire({
-              icon: 'success',
-              title: 'Método de pago cambiado',
-              text: 'El método de pago se ha cambiado exitosamente.',
-            });
-            this.refreshOrder.emit();
-          },
-          error: (err) => {
-            Swal.fire({
-              icon: 'error',
-              title: 'Error al cambiar el método de pago',
-              text: 'Por favor, intenta nuevamente.',
-            });
-          },
-        });
-    } else {
-      this.orderService
-        .closeOrder(this.order.id, { paymentMethodId })
-        .subscribe({
-          next: () => {
-            Swal.fire({
-              icon: 'success',
-              title: 'Orden cerrada',
-              text: 'La orden se ha cerrado exitosamente.',
-            });
-            this.refreshOrder.emit();
-          },
-          error: (err) => {
-            Swal.fire({
-              icon: 'error',
-              title: 'Error al cerrar la orden',
-              text: 'Por favor, intenta nuevamente.',
-            });
-          },
-        });
-    }
+    request.pipe(finalize(() => this.isSubmittingPayment = false)).subscribe({
+      next: response => {
+        if (response?.offlineQueued) {
+          this.paymentQueued = true;
+          return;
+        }
+        if (this.isEditing) {
+          this.order = { ...this.order, paymentMethod: paymentMethodId, discount: discountPercent };
+        }
+        Swal.fire(
+          this.isEditing ? 'Medio de pago guardado' : 'Cobro confirmado',
+          this.isEditing ? '' : 'El pedido quedó cerrado. Ya podés imprimir el ticket o liberar la mesa.',
+          'success',
+        );
+        this.refreshOrder.emit();
+      },
+      error: () => {
+        Swal.fire('Error', this.isEditing
+          ? 'No se pudo guardar el medio de pago. Volvé a intentar.'
+          : 'No se pudo confirmar el cobro. Revisá el estado de la mesa y volvé a intentar.', 'error');
+      },
+    });
   }
 
   cancelOrder() {

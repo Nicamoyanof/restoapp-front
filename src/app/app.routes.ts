@@ -7,27 +7,12 @@ import { MaintenaceComponent } from '@views/otherPages/maintenace/maintenace.com
 import { AuthenticationService } from '@core/services/auth.service';
 import { inject } from '@angular/core';
 import { authGuard } from './guards/auth-guard.guard';
-import { clientGuard } from './guards/client.guard';
 
 export const routes: Routes = [
   {
     path: '',
     redirectTo: 'index',
     pathMatch: 'full',
-  },
-  {
-    path: 'resumen-del-dia',
-    loadComponent: () => import('./views/daily-summary/daily-summary.component')
-      .then((module) => module.DailySummaryComponent),
-    canActivate: [authGuard, clientGuard],
-    data: { title: 'Resumen del día' },
-  },
-  {
-    path: 'cocina',
-    loadComponent: () => import('./views/apps/orders/orders.component')
-      .then((module) => module.OrdersComponent),
-    canActivate: [authGuard, clientGuard],
-    data: { title: 'Monitor de cocina V2', kitchenVersion: 2 },
   },
   {
     path: '',

@@ -1,4 +1,5 @@
 import { Component, OnInit, TemplateRef, ViewChild } from '@angular/core';
+import { getOrderPaymentAmounts } from '@common/order-payment';
 import { orderStatusData, ordersData } from './data';
 import {
   NgbDropdownModule,
@@ -33,6 +34,7 @@ import Swal from 'sweetalert2';
   styleUrl: './historical-orders.component.scss',
 })
 export class HistoricalOrdersComponent implements OnInit {
+  readonly paymentAmounts = getOrderPaymentAmounts;
   orderStatusData = [
     {
       icon: 'assets/images/food-icon/i-2.png',

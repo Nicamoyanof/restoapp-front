@@ -1,4 +1,5 @@
 import { MovementType } from '@common/movement-type.enum';
+import { getOrderPaymentAmounts } from '@common/order-payment';
 
 export const reportTimeZone = 'America/Argentina/Buenos_Aires';
 
@@ -99,12 +100,11 @@ export function summarizeOrders(
     if (status === OrderStatus.Cancelled) cancelledOrders++;
     if (status !== OrderStatus.Closed && status !== OrderStatus.Paid) continue;
 
-    const grossCents = toCents(order.total);
-    const discount = Math.min(100, Math.max(0, order.discount ?? 0));
-    const netCents = Math.round(grossCents * (100 - discount) / 100);
+    const amounts = getOrderPaymentAmounts(order.total, order.discount);
+    const netCents = amounts.totalCents;
     closedOrders++;
     salesCents += netCents;
-    discountCents += grossCents - netCents;
+    discountCents += amounts.discountCents;
     tipCents += toCents(order.tip ?? 0);
 
     const payment = payments.get(paymentMethod) ?? {

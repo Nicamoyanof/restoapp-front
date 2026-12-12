@@ -76,8 +76,8 @@ export class OrdersService {
     return this.http.post(`/api/Order/${orderId}/Items/${itemId}/Ready`, {});
   }
 
-  closeOrder(orderId: number, paymentData: any) {
-    return this.http.post(`/api/Order/${orderId}/Close`, paymentData);
+  closeOrder(orderId: number, paymentData: { paymentMethodId: number; discountPercent?: number }) {
+    return this.http.post<{ offlineQueued?: boolean } | null>(`/api/Order/${orderId}/Close`, paymentData);
   }
 
   print(orderId: number) {
@@ -89,7 +89,7 @@ export class OrdersService {
   }
 
   changePaymentMethod(orderId: number, paymentMethodId: number) {
-    return this.http.put(`/api/Order/ChangePaymentMethod`, {
+    return this.http.put<{ offlineQueued?: boolean } | null>(`/api/Order/ChangePaymentMethod`, {
       orderId: orderId,
       paymentMethod: paymentMethodId,
     });

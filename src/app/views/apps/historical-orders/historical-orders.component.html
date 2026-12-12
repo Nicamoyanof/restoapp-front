@@ -78,7 +78,7 @@
                                         {{ getOrderStatusName(order.status) }}
                                     </span>
                                 </td>
-                                <td role="cell" data-label="Total">${{ order.total | number:'1.2-2'}}</td>
+                                <td role="cell" data-label="Total">${{ paymentAmounts(order.total, order.discount).totalCents / 100 | number:'1.2-2' }}</td>
                                 <td role="cell" data-label="Método de pago">{{ getPaymentMethodName(order.paymentMethod) }}<i [class]="order.icon"></i></td>
                                 <td role="cell" data-label="Fecha del pedido">{{ order.createdAt | date:'dd/MM/yyyy HH:mm:ss' }}</td>
                                 <td role="cell" data-label="Fecha de cierre">{{ (order.closedAt | date:'dd/MM/yyyy HH:mm:ss') ?? '-' }}</td>
@@ -169,9 +169,12 @@
         <strong>Propina: ${{ selectedOrder?.tip | number:'1.2-2' }}</strong>
         <br>
         <br>
-        <strong>Total: ${{ selectedOrder?.total | number:'1.2-2' }}</strong>
-        <br>
-        <br>
+        @let amounts = paymentAmounts(selectedOrder?.total ?? 0, selectedOrder?.discount);
+        @if (amounts.discountCents > 0) {
+            <p class="mb-1">Subtotal: ${{ amounts.subtotalCents / 100 | number:'1.2-2' }}</p>
+            <p class="mb-1">Descuento ({{ selectedOrder.discount | number:'1.0-2' }}%): -${{ amounts.discountCents / 100 | number:'1.2-2' }}</p>
+        }
+        <p><strong>Total: ${{ amounts.totalCents / 100 | number:'1.2-2' }}</strong></p>
         <h6>Detalles del Pedido:</h6>
         <div style="max-height: 300px; overflow-y: auto;">
             <table class="table table-stacked mb-0" role="table">

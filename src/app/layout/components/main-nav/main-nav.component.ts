@@ -94,6 +94,7 @@ export class MainNavComponent implements AfterViewInit {
 
   _activateMenu(): void {
     const div = document.querySelector('.main-nav');
+    const activePath = this.trimmedURL === '/cocina' ? '/orders' : this.trimmedURL;
 
     let matchingMenuItem = null;
 
@@ -101,7 +102,7 @@ export class MainNavComponent implements AfterViewInit {
       let items: any = div.getElementsByClassName('nav-link-ref');
       for (let i = 0; i < items.length; ++i) {
         if (
-          this.trimmedURL === items[i].pathname ||
+          activePath === items[i].pathname ||
           (this.trimmedURL.startsWith('/invoice/') &&
             items[i].pathname === '/invoice/RB6985') ||
           (this.trimmedURL.startsWith('/ecommerce/product/') &&

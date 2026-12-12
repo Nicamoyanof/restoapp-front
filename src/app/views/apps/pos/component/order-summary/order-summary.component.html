@@ -5,7 +5,7 @@
       <p class="mb-0">#ORD-{{order.id}}</p>
     </div>
     <button type="button" class="btn btn-outline-primary"
-      (click)="openModal(centered, { centered: true })"><i class="ri-add-line" aria-hidden="true"></i> Agregar ítems</button>
+      [disabled]="paymentBusy" (click)="openModal(centered, { centered: true })"><i class="ri-add-line" aria-hidden="true"></i> Agregar ítems</button>
   </div>
   <div class="card-body">
     <h5 class="fw-semibold">Total Items <span class="text-muted">({{getQtyItems(order)}})</span></h5>
@@ -25,12 +25,12 @@
         <div class="ms-lg-auto">
           <div class="input-step border bg-body-secondary p-1 mt-1 rounded d-inline-flex overflow-visible">
             <button type="button" class="btn btn-light border-0 fs-20 lh-1" aria-label="Reducir cantidad"
-              (click)="handleMinusValue(item)">-</button>
+              [disabled]="paymentBusy" (click)="handleMinusValue(item)">-</button>
             <input type="number" class="order-quantity text-dark text-center border-0 bg-body-secondary rounded"
               aria-label="Cantidad" value="1"
               min="0" [(ngModel)]="item.quantity" max="100" readonly="">
             <button type="button" class="btn btn-light border-0 fs-20 lh-1" aria-label="Aumentar cantidad"
-              (click)="handlePlusValue(item)">+</button>
+              [disabled]="paymentBusy" (click)="handlePlusValue(item)">+</button>
           </div>
         </div>
       </div>
@@ -45,126 +45,92 @@
           </p>
         </div>
         <div class="d-flex align-content-center gap-1">
-          <button type="button" aria-label="Quitar ítem" (click)="removeItem(item)"
+          <button type="button" aria-label="Quitar ítem" [disabled]="paymentBusy" (click)="removeItem(item)"
             class="btn btn-soft-danger avatar-sm rounded d-flex align-items-center justify-content-center"><i
               class="ri-delete-bin-5-line align-middle fs-20" aria-hidden="true"></i></button>
         </div>
       </div>
     </div>
     }
-    <!-- <div class="position-relative mt-3">
-      <div class="form-button">
-        <form class="d-flex align-items-center justify-content-center">
-          <input type="text" class="form-control border rounded" placeholder="Apply Coupon" required="" value="">
-          <button type="button" data-toast="" data-toast-text="Your Promo Code Apply Successfully"
-            data-toast-gravity="top" data-toast-position="center" data-toast-classname="success"
-            data-toast-duration="3000" class="btn btn-primary ms-2 rounded-2">
-            Apply
-          </button>
-        </form>
-      </div>
-    </div> -->
-    <div class="mt-3">
-      <div class="table-responsive">
-        <table class="table table-bordered bg-light-subtle">
-          <tbody>
-            <tr>
-              <td>
-                <p class="d-flex mb-0 align-items-center gap-1">Items : </p>
-              </td>
-              <td class="text-end text-dark fw-medium">{{getQtyItems(order)}} (Items)</td>
-            </tr>
-            <tr>
-              <td>
-                <p class="d-flex mb-0 align-items-center gap-1"> Subtotal : </p>
-              </td>
-              <td class="text-end text-dark fw-medium">${{getSubtotal(order) | number:'1.2-2'}}</td>
-            </tr>
-            <!-- <tr>
-              <td>
-                <p class="d-flex mb-0 align-items-center gap-1"> Delivery Charge : </p>
-              </td>
-              <td class="text-end text-dark fw-medium">$00.00</td>
-            </tr> -->
-            <tr>
-              <td>
-                <p class="d-flex mb-0 align-items-center gap-1"> Descuento : </p>
-              </td>
-              <td class="text-end text-dark fw-medium">{{ discount | number:'1.2-2'}}%</td>
-            </tr>
-            <tr>
-              <td>
-                <p class="d-flex mb-0 align-items-center gap-1 fw-semibold text-danger"> Total a Pagar : </p>
-              </td>
-              <td class="text-end text-success fw-semibold">${{order.total * (discount ? 1 - (discount / 100 ) : 1) |
-                number:'1.2-2'}}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-    <h5 class="fw-semibold my-3">Métodos de Pago</h5>
-    <form #payForm="ngForm" (change)="onPaymentMethodChange(selectedPayment)">
-      <div class="row g-2">
-        <div class="col-sm-4">
-          <div class="form-check form-checkbox-success ps-0">
-            <label for="cash-payment" class="w-100">
-              <div class="d-flex align-items-center p-3 rounded gap-2 border">
-                <div class="d-flex align-items-center gap-2">
-                  <h5 class="mb-0"><i class="ri-cash-fill text-success"></i> Efect.</h5>
-                </div>
-                <div class="ms-auto">
-                  <input class="form-check-input float-end" type="radio" id="cash-payment" name="payment"
-                    [value]="'EFECTIVO'" [(ngModel)]="selectedPayment"> <!-- data-binding -->
-                </div>
-              </div>
-            </label>
-          </div>
+    <section class="mt-3 p-3 border rounded bg-light-subtle" aria-labelledby="order-payment-heading">
+      <h5 id="order-payment-heading" class="fw-semibold mb-3">{{ isEditing ? 'Medio de pago' : 'Cobro de la mesa' }}</h5>
+      <fieldset [disabled]="paymentBusy" class="mb-3">
+        <legend class="form-label fs-6">Elegí el medio de pago</legend>
+        <div class="row g-2">
+          @for (method of paymentMethods; track method.paymentMethodId) {
+            <div class="col-sm-4">
+              <label class="payment-option p-2 border rounded bg-body" [class.border-primary]="selectedPaymentId === method.paymentMethodId">
+                <input type="radio" class="form-check-input flex-shrink-0 mt-0" name="order-payment"
+                  [value]="method.paymentMethodId" [(ngModel)]="selectedPaymentId">
+                <span>{{ method.name }}</span>
+              </label>
+            </div>
+          } @empty {
+            <p class="mb-0 text-body-secondary">No hay medios de pago disponibles.</p>
+          }
         </div>
+      </fieldset>
 
-        <div class="col-sm-4">
-          <div class="form-check form-checkbox-success ps-0">
-            <label for="card-payment" class="w-100">
-              <div class="d-flex align-items-center p-3 rounded gap-2 border">
-                <div class="d-flex align-items-center gap-2">
-                  <h5 class="mb-0"><i class="ri-bank-card-fill text-success"></i> Tarj.</h5>
-                </div>
-                <div class="ms-auto">
-                  <input class="form-check-input float-end" type="radio" id="card-payment" name="payment"
-                    [value]="'TARJETA'" [(ngModel)]="selectedPayment">
-                </div>
-              </div>
-            </label>
+      @if (!isEditing) {
+        <label for="order-discount" class="form-label fw-semibold">Descuento</label>
+        <div class="d-flex align-items-start flex-wrap gap-2">
+          <div class="input-group discount-input">
+            <input id="order-discount" type="number" class="form-control" min="0" max="100" step="0.01"
+              inputmode="decimal" [ngModel]="discountPercent" (ngModelChange)="discountOverride = $event"
+              [disabled]="paymentBusy" [class.is-invalid]="!validDiscount" [attr.aria-invalid]="!validDiscount"
+              aria-describedby="order-discount-help">
+            <span class="input-group-text">%</span>
           </div>
+          @if (discountPercent !== 0) {
+            <button type="button" class="btn btn-outline-secondary" [disabled]="paymentBusy"
+              (click)="discountOverride = 0">Quitar descuento</button>
+          }
+          @if (discountOverride !== undefined && discountPercent !== suggestedDiscount && selectedPayment) {
+            <button type="button" class="btn btn-outline-secondary" [disabled]="paymentBusy"
+              (click)="discountOverride = undefined">Usar sugerido</button>
+          }
         </div>
+        <p id="order-discount-help" class="form-text mb-3" [class.text-danger]="!validDiscount">
+          @if (!validDiscount) {
+            Ingresá un descuento de 0 a 100 con hasta dos decimales.
+          } @else if (selectedPayment) {
+            Sugerido para {{ selectedPayment.name }}: {{ suggestedDiscount | number:'1.0-2' }}%. Podés cambiarlo para este pedido.
+          } @else {
+            Podés aplicar un descuento solo a este pedido.
+          }
+        </p>
+      }
 
-        <div class="col-sm-4">
-          <div class="form-check form-checkbox-success ps-0">
-            <label for="upi-payment" class="w-100">
-              <div class="d-flex align-items-center p-3 rounded gap-2 border">
-                <div class="d-flex align-items-center gap-2">
-                  <h5 class="mb-0"><i class="ri-bank-fill text-success"></i> Transf.</h5>
-                </div>
-                <div class="ms-auto">
-                  <input class="form-check-input float-end" type="radio" id="upi-payment" name="payment"
-                    [value]="'TRANSFERENCIA'" [(ngModel)]="selectedPayment">
-                </div>
-              </div>
-            </label>
-          </div>
+      @let amounts = paymentAmounts;
+      <dl class="mb-0 pt-2 border-top">
+        <div class="d-flex justify-content-between flex-wrap gap-2">
+          <dt class="fw-normal">Subtotal</dt>
+          <dd class="mb-1">${{ amounts.subtotalCents / 100 | number:'1.2-2' }}</dd>
         </div>
-      </div>
+        <div class="d-flex justify-content-between flex-wrap gap-2">
+          <dt class="fw-normal">Descuento @if (validDiscount) { ({{ discountPercent | number:'1.0-2' }}%) }</dt>
+          <dd class="mb-1">{{ validDiscount ? (amounts.discountCents > 0 ? '-$' : '$') + (amounts.discountCents / 100 | number:'1.2-2') : '—' }}</dd>
+        </div>
+        <div class="d-flex justify-content-between flex-wrap gap-2 mt-2 pt-2 border-top fw-bold fs-5" aria-live="polite">
+          <dt>{{ isEditing ? 'Total del pedido' : 'Total a cobrar' }}</dt>
+          <dd class="mb-0 text-success">{{ validDiscount ? '$' + (amounts.totalCents / 100 | number:'1.2-2') : '—' }}</dd>
+        </div>
+      </dl>
 
-      <!-- si querés reaccionar al cambio sin submit, podés poner (change) en cada input -->
-      <!-- <button type="submit" class="btn btn-sm btn-outline-primary mt-2">Confirmar método</button> -->
-    </form>
-
+      @if (paymentQueued) {
+        <p class="alert alert-warning mb-0 mt-3" role="status">
+          El cambio quedó pendiente de sincronización. Revisá el estado del pedido cuando vuelva la conexión.
+        </p>
+      }
+    </section>
     <div class="d-grid gap-2 d-sm-flex mt-3">
-      <button type="button" class="btn btn-danger w-100" (click)="cancelOrder()"><i
+      <button type="button" class="btn btn-danger w-100" [disabled]="paymentBusy" (click)="cancelOrder()"><i
           class="ri-close-circle-line" aria-hidden="true"></i> Cancelar Pedido</button>
-      <button type="button" class="btn btn-primary w-100" (click)="closeOrder()"><i
-          class="ri-shopping-basket-2-line" aria-hidden="true"></i> {{isEditing ? 'Editar' : 'Mesa Pagada'}}</button>
+      <button type="button" class="btn btn-primary w-100" (click)="closeOrder()"
+        [disabled]="!selectedPayment || paymentBusy || (!isEditing && !validDiscount)">
+        <i class="ri-shopping-basket-2-line" aria-hidden="true"></i>
+        {{ isSubmittingPayment ? 'Guardando…' : (isEditing ? 'Guardar medio de pago' : 'Confirmar cobro') }}
+      </button>
     </div>
   </div>
 </div>

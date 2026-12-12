@@ -3,7 +3,7 @@
 .kitchen-screen {
   max-width: 105rem;
   margin-inline: auto;
-  padding: clamp(0.75rem, 3vw, 2.5rem);
+  padding-block-end: 1rem;
   overflow-wrap: anywhere;
 }
 

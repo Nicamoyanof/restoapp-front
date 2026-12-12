@@ -42,6 +42,19 @@ import { CountStockComponent } from './apps/inventory/count-stock/count-stock.co
 
 export const VIEWS_ROUTES: Route[] = [
   {
+    path: 'resumen-del-dia',
+    loadComponent: () => import('./daily-summary/daily-summary.component')
+      .then((module) => module.DailySummaryComponent),
+    canActivate: [clientGuard],
+    data: { title: 'Resumen del día' },
+  },
+  {
+    path: 'cocina',
+    component: OrdersComponent,
+    canActivate: [clientGuard],
+    data: { title: 'Monitor de cocina V2', kitchenVersion: 2 },
+  },
+  {
     path: 'historial-de-accesos',
     loadComponent: () => import('./apps/web-access-history/web-access-history.component')
       .then((module) => module.WebAccessHistoryComponent),
