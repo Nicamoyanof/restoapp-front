@@ -19,7 +19,7 @@
               formControlName="category">
           </div>
         </div>
-        <div class="col-sm-3 col-6">
+        <div class="col-12 col-sm-6 col-lg-3">
           <div class="mb-3">
             <label for="base-unit" class="form-label">Unidad</label>
             <select selectFormInput [tigerValue]="resetEmitter" class="form-control" id="base-unit" data-choices
@@ -38,10 +38,10 @@
               id="cost" class="form-control" placeholder="0,00" formControlName="cost">
           </div>
         </div> -->
-        <div class="col-lg-4 d-flex flex-column gap-2 justify-content-center">
+        <div class="col-lg-4 mb-3">
           <p class="form-label">Controlar Stock</p>
 
-          <div class="d-flex  gap-4">
+          <div class="d-flex flex-wrap gap-2 gap-sm-3">
             <div class="form-check">
               <input #trackStockYes class="form-check-input" type="radio" name="flexRadioDefault" id="flexRadioDefault1"
                 (change)="onTrackStockChange($event, 'yes')">
@@ -59,9 +59,9 @@
           </div>
         </div>
         <!-- allowSellWithoutStock similar a controlar stock -->
-        <div class="col-lg-5 d-flex flex-column gap-2 justify-content-center">
+        <div class="col-lg-5 mb-3">
           <p class="form-label">Permitir vender sin stock</p>
-          <div class="d-flex  gap-5">
+          <div class="d-flex flex-wrap gap-2 gap-sm-3">
             <div class="form-check">
               <input #allowSellWithoutStockYes class="form-check-input" type="radio" name="flexRadioDefault2"
                 id="flexRadioDefault3" (change)="onAllowSellWithoutStockChange($event, 'yes')">
@@ -84,13 +84,15 @@
 </div>
 <div class="p-3 mb-3 rounded">
   <div class="row justify-content-end g-2">
-    <div class="col-lg-3">
-      <div class="btn btn-outline-secondary w-100"><i class="ri-close-circle-line"
-          [routerLink]="['/products/listing']"></i> Cancelar</div>
+    <div class="col-12 col-sm-auto">
+      <a class="btn btn-outline-secondary w-100" routerLink="/ingredients/listing">
+        <i class="ri-close-circle-line" aria-hidden="true"></i> Cancelar
+      </a>
     </div>
-    <div class="col-lg-4" (click)="save()">
-      <div class="btn btn-primary w-100" [ngClass]="formGroup.invalid ? 'btn-invalid' : ''"><i class="ri-save-line"></i>
-        Guardar Cambios</div>
+    <div class="col-12 col-sm-auto">
+      <button type="button" class="btn btn-primary w-100" [disabled]="formGroup.invalid" (click)="save()">
+        <i class="ri-save-line" aria-hidden="true"></i> Guardar Cambios
+      </button>
     </div>
   </div>
 </div>

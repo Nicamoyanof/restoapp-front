@@ -17,7 +17,7 @@ export class MenuProductComponent {
   @Output() delete: any = new EventEmitter<number>();
   pageSize = 10;
   currentPage = 1;
-  maxSize = Math.ceil(this.totalItems / this.pageSize);
+  maxSize = 5;
   selectedItem: any = null;
 
   constructor(private modalService: NgbModal) {}

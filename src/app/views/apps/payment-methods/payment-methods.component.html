@@ -4,22 +4,22 @@
   </div>
   <div class="card-body">
     @if (formArray && formArray.length) {
-    <div class="row">
+    <div class="row g-3">
       @for (item of formArray.controls; track item.value.id; let i = $index) {
-      <div class="col-lg-4">
+      <div class="col-md-6 col-xl-4">
         <form>
           <div class="mb-3">
             <!-- efectivo, mostrar nombre, codigo y la posibilidad de cambiar el descueto, si el descuento se modifico agregar guardar sino sin botones -->
-            <label for="cash-name" class="form-label">Nombre</label>
-            <input type="text" id="cash-name" class="form-control" placeholder="Enter Name"
+            <label [for]="'payment-name-' + i" class="form-label">Nombre</label>
+            <input type="text" [id]="'payment-name-' + i" class="form-control" placeholder="Enter Name"
               [formControl]="item.get('name')">
             <br>
-            <label for="cash-code" class="form-label">Código</label>
-            <input type="text" id="cash-code" class="form-control" placeholder="Enter Code"
+            <label [for]="'payment-code-' + i" class="form-label">Código</label>
+            <input type="text" [id]="'payment-code-' + i" class="form-control" placeholder="Enter Code"
               [formControl]="item.get('code')">
             <br>
-            <label for="cash-discount" class="form-label">Descuento (%)</label>
-            <input type="number" id="cash-discount" class="form-control" placeholder="Enter Discount"
+            <label [for]="'payment-discount-' + i" class="form-label">Descuento (%)</label>
+            <input type="number" [id]="'payment-discount-' + i" class="form-control" placeholder="Enter Discount"
               [formControl]="item.get('discountPercent')">
             <button type="submit" class="btn btn-primary mt-2" (click)="onSave(i)">Guardar</button>
           </div>

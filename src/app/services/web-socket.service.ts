@@ -1,72 +1,66 @@
 import { Injectable, NgZone } from '@angular/core';
 import { AuthService } from '@auth0/auth0-angular';
 import { environment } from '@environment/environment';
-import { Observable, ReplaySubject, Subject } from 'rxjs';
+import { BehaviorSubject, firstValueFrom, ReplaySubject } from 'rxjs';
 
-@Injectable({ providedIn: 'root' })
+@Injectable()
 export class WebSocketService {
+  private readonly incoming = new ReplaySubject<{ type: number; body: unknown }>(1);
+  private readonly connected = new BehaviorSubject(false);
   private socket?: WebSocket;
-  private messages$ = new ReplaySubject<any>(1); // guarda el último mensaje
-  isConnected = false;
+  private reconnectTimer?: number;
+  private active = false;
+  private connecting = false;
+
+  readonly messages = this.incoming.asObservable();
+  readonly connected$ = this.connected.asObservable();
 
   constructor(private auth: AuthService, private zone: NgZone) {}
 
   async connect(): Promise<void> {
-    if (this.isConnected && this.socket?.readyState === WebSocket.OPEN) {
-      console.log('🔗 WebSocket ya conectado, no se reconecta');
-      return;
-    }
+    this.active = true;
+    if (this.socket || this.connecting) return;
+    window.clearTimeout(this.reconnectTimer);
+    this.connecting = true;
 
-    const token = await this.auth.getAccessTokenSilently().toPromise();
-    if (!token) {
-      console.error('No hay token disponible');
-      return;
-    }
+    try {
+      const token = await firstValueFrom(this.auth.getAccessTokenSilently());
+      if (!this.active) return;
 
-    this.socket = new WebSocket(
-      `${environment.websocketUrl}/api/GetAllOrdersActives?token=${token}`
-    );
+      const endpoint = new URL('/api/GetAllOrdersActives', environment.websocketUrl);
+      endpoint.searchParams.set('token', token);
+      const socket = new WebSocket(endpoint);
+      this.socket = socket;
 
-    this.socket.onopen = () => {
-      this.isConnected = true;
-      console.log('✅ WebSocket conectado');
-    };
-
-    this.socket.onclose = () => {
-      this.isConnected = false;
-      console.warn('❌ WebSocket cerrado, reintentando...');
-      setTimeout(() => this.connect(), 1000);
-    };
-
-    this.socket.onerror = (err) => console.error('⚠️ Error en WebSocket:', err);
-
-    this.socket.onmessage = (event) => {
-      this.zone.run(() => {
+      socket.onopen = () => this.zone.run(() => this.connected.next(true));
+      socket.onclose = () => this.zone.run(() => {
+        this.socket = undefined;
+        this.connected.next(false);
+        this.scheduleReconnect();
+      });
+      socket.onmessage = event => this.zone.run(() => {
         try {
-          const data = JSON.parse(event.data);
-          this.messages$.next(data);
+          const message = JSON.parse(event.data);
+          if (message && typeof message.type === 'number') this.incoming.next(message);
         } catch {
-          this.messages$.next(event.data);
+          // Ignoramos mensajes que no pertenezcan al monitor.
         }
       });
-    };
-  }
-
-  /** Observable para suscribirse a los mensajes entrantes */
-  get messages(): Observable<any> {
-    return this.messages$.asObservable();
-  }
-
-  /** Enviar mensaje al WS */
-  sendMessage(message: any): void {
-    if (this.socket?.readyState === WebSocket.OPEN) {
-      this.socket.send(JSON.stringify(message));
+    } catch {
+      this.scheduleReconnect();
+    } finally {
+      this.connecting = false;
     }
   }
 
-  /** Cerrar la conexión */
   close(): void {
+    this.active = false;
+    window.clearTimeout(this.reconnectTimer);
     this.socket?.close();
-    this.messages$.complete();
+  }
+
+  private scheduleReconnect(): void {
+    if (!this.active) return;
+    this.reconnectTimer = window.setTimeout(() => void this.connect(), 2000);
   }
 }

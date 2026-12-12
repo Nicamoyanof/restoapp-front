@@ -60,7 +60,7 @@ export class HistoricalOrdersComponent implements OnInit {
   totalItems = 0;
   pageSize = 10;
   currentPage = 1;
-  maxSize = Math.ceil(this.totalItems / this.pageSize);
+  maxSize = 5;
   products: any[] = [];
   paymentMethods: any[] = [];
   tables: any[] = [];
@@ -179,7 +179,7 @@ export class HistoricalOrdersComponent implements OnInit {
     order: any
   ) {
     this.selectedOrder = order;
-    this.modalService.open(content, options);
+    this.modalService.open(content, { ...options, size: 'lg', scrollable: true });
   }
   openModalTicket(content: TemplateRef<HTMLElement>, options: NgbModalOptions) {
     this.modalService.open(content, options);

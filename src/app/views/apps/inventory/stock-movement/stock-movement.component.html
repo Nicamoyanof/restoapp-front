@@ -18,35 +18,35 @@
     </div>
     <div class="">
         <div class="table-responsive">
-            <table class="table align-middle mb-0 table-hover table-centered">
-                <thead class="bg-light-subtle fs-12 text-uppercase">
-                    <tr>
+            <table class="table table-stacked align-middle mb-0 table-hover table-centered" role="table">
+                <thead class="bg-light-subtle fs-12 text-uppercase" role="rowgroup">
+                    <tr role="row">
                         <!-- <th class="py-2">Photo</th> -->
-                        <th class="py-2">Nombre del Producto</th>
-                        <th class="py-2">Tipo</th>
-                        <th class="py-2">Tipo de Movimiento</th>
+                        <th class="py-2" scope="col" role="columnheader">Nombre del Producto</th>
+                        <th class="py-2" scope="col" role="columnheader">Tipo</th>
+                        <th class="py-2" scope="col" role="columnheader">Tipo de Movimiento</th>
                         <!-- <th class="w-25 py-2">Ingredientes</th> -->
-                        <th class="py-2">Precio Por Unidad</th>
-                        <th class="py-2">Precio Total</th>
+                        <th class="py-2" scope="col" role="columnheader">Precio Por Unidad</th>
+                        <th class="py-2" scope="col" role="columnheader">Precio Total</th>
                         <!-- <th class="py-2">Calificación</th> -->
-                        <th class="py-2">Stock Anterior</th>
-                        <th class="py-2">Stock Actual</th>
-                        <th class="py-2">Diferencia</th>
-                        <th class="py-2">Fecha</th>
+                        <th class="py-2" scope="col" role="columnheader">Stock Anterior</th>
+                        <th class="py-2" scope="col" role="columnheader">Stock Actual</th>
+                        <th class="py-2" scope="col" role="columnheader">Diferencia</th>
+                        <th class="py-2" scope="col" role="columnheader">Fecha</th>
                         <!-- <th class="py-2">Tipo de Comida</th> -->
-                        <th class="py-2">Acción</th>
+                        <th class="py-2" scope="col" role="columnheader">Acción</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                     @for (item of stockMovementData | slice: (currentPage-1) * pageSize : currentPage * pageSize; track
                     $index) {
-                    <tr>
+                    <tr role="row">
                         <!-- <td>
                             <a href="assets/images/food-icon/pic12.png">
                                 <img [src]="item.image" alt="" class="avatar-lg">
                             </a>
                         </td> -->
-                        <td>
+                        <td role="cell" data-label="Artículo">
                             <div class="d-flex align-items-center gap-1">
 
                                 <div>
@@ -56,26 +56,26 @@
                                 </div>
                             </div>
                         </td>
-                        <td>{{item.itemId > 0 ? 'Ingrediente' : 'Producto'}}</td>
+                        <td role="cell" data-label="Tipo">{{item.itemId > 0 ? 'Ingrediente' : 'Producto'}}</td>
                         <td
-                            [ngClass]="{'text-success': item.movementType == '0', 'text-danger': item.movementType == '1' || item.movementType == '3', 'text-warning': item.movementType == '2', 'text-primary': item.movementType === '4', 'text-secondary': item.movementType === '5'}">
+                            [ngClass]="{'text-success': item.movementType == '0', 'text-danger': item.movementType == '1' || item.movementType == '3', 'text-warning': item.movementType == '2', 'text-primary': item.movementType === '4', 'text-secondary': item.movementType === '5'}" role="cell" data-label="Movimiento">
                             <strong>
                                 {{translateMovementType(item.movementType)}}
                             </strong>
                         </td>
                         <!-- <td>{{item.ingredients}}</td> -->
-                        <td><strong>${{item.unitCost | number:'1.2-2'}}/{{getBaseUnit(item)}}.</strong></td>
-                        <td><strong>${{item.unitCost * item.qtyBase | number:'1.2-2'}}</strong></td>
+                        <td role="cell" data-label="Precio por unidad"><strong>${{item.unitCost | number:'1.2-2'}}/{{getBaseUnit(item)}}.</strong></td>
+                        <td role="cell" data-label="Precio total"><strong>${{item.unitCost * item.qtyBase | number:'1.2-2'}}</strong></td>
                         <!-- <td>
               <p class="mb-0"><i class="ri-star-fill text-warning me-1 fs-16"></i>{{item.rating}}</p>
             </td> -->
-                        <td>{{item.lastQuantity}} {{getBaseUnit(item)}}.</td>
-                        <td>{{getCurrentStock(item)}} {{getBaseUnit(item)}}.</td>
-                        <td
+                        <td role="cell" data-label="Stock anterior">{{item.lastQuantity}} {{getBaseUnit(item)}}.</td>
+                        <td role="cell" data-label="Stock actual">{{getCurrentStock(item)}} {{getBaseUnit(item)}}.</td>
+                        <td role="cell" data-label="Diferencia"
                             [ngClass]="{'text-success': (getCurrentStock(item) - item.lastQuantity) > 0, 'text-danger': (getCurrentStock(item) - item.lastQuantity) < 0, 'text-secondary': (getCurrentStock(item) - item.lastQuantity) === 0 }">
                             {{getCurrentStock(item) - item.lastQuantity}} {{getBaseUnit(item)}}.</td>
                         <!-- fecha con horas y minutos -->
-                        <td>{{ getDate(item.createdAt) | date:'short' }}</td>
+                        <td role="cell" data-label="Fecha">{{ getDate(item.createdAt) | date:'short' }}</td>
                         <!-- <td>
             <div class="avatar-sm">
               <span class="avatar-title rounded-2 fw-semibold border "
@@ -84,8 +84,8 @@
               </span>
             </div>
           </td> -->
-                        <td>
-                            <div class="d-flex gap-3">
+                        <td role="cell" data-label="Acciones">
+                            <div class="table-actions">
                                 <a href="javascript:void(0);" class="text-muted"
                                     (click)="openModal(viewStockMovementModal, { centered: true }, item)"><i
                                         class="ri-eye-line align-middle fs-20"></i></a>
@@ -115,29 +115,25 @@
 
 <ng-template #viewStockMovementModal let-modal class="modal fade" id="viewStockMovementModal" tabindex="-1"
     aria-labelledby="viewStockMovementModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="viewStockMovementModalLabel">Detalles Movimiento de Stock</h5>
-                <button type="button" class="btn-close" (click)="modal.dismiss('Cross click')"></button>
-            </div>
-            <div class="modal-body">
-                <p><strong>Ítem:</strong> {{ getMovedItemName(selectedItem) }} ({{ selectedItem?.itemId > 0 ?
-                    'Ingrediente' : 'Producto' }})</p>
-                <p><strong>Tipo de Movimiento:</strong> {{ translateMovementType(selectedItem?.movementType) }}</p>
-                <p><strong>Precio del Movimiento:</strong> ${{ selectedItem?.unitCost * selectedItem?.qtyBase |
-                    number:'1.2-2' }}</p>
-                <p><strong>Stock Anterior:</strong> {{ selectedItem?.lastQuantity }} {{getBaseUnit(selectedItem)}}.</p>
-                <p><strong>Stock Actual:</strong> {{ getCurrentStock(selectedItem) }} {{getBaseUnit(selectedItem)}}.</p>
-                <p><strong>Diferencia:</strong> <span
-                        [ngClass]="{'text-success': (getCurrentStock(selectedItem) - selectedItem?.lastQuantity) > 0, 'text-danger': (getCurrentStock(selectedItem) - selectedItem?.lastQuantity) < 0, 'text-secondary': (getCurrentStock(selectedItem) - selectedItem?.lastQuantity) === 0 }">{{
-                        getCurrentStock(selectedItem) - selectedItem?.lastQuantity }}
-                        {{getBaseUnit(selectedItem)}}.</span></p>
-                <p><strong>Fecha:</strong> {{ getDate(selectedItem?.createdAt) | date:'short' }}</p>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" (click)="modal.close('Close click')">Cerrar</button>
-            </div>
-        </div>
+    <div class="modal-header">
+        <h5 class="modal-title" id="viewStockMovementModalLabel">Detalles Movimiento de Stock</h5>
+        <button type="button" class="btn-close" (click)="modal.dismiss('Cross click')"></button>
+    </div>
+    <div class="modal-body">
+        <p><strong>Ítem:</strong> {{ getMovedItemName(selectedItem) }} ({{ selectedItem?.itemId > 0 ?
+            'Ingrediente' : 'Producto' }})</p>
+        <p><strong>Tipo de Movimiento:</strong> {{ translateMovementType(selectedItem?.movementType) }}</p>
+        <p><strong>Precio del Movimiento:</strong> ${{ selectedItem?.unitCost * selectedItem?.qtyBase |
+            number:'1.2-2' }}</p>
+        <p><strong>Stock Anterior:</strong> {{ selectedItem?.lastQuantity }} {{getBaseUnit(selectedItem)}}.</p>
+        <p><strong>Stock Actual:</strong> {{ getCurrentStock(selectedItem) }} {{getBaseUnit(selectedItem)}}.</p>
+        <p><strong>Diferencia:</strong> <span
+                [ngClass]="{'text-success': (getCurrentStock(selectedItem) - selectedItem?.lastQuantity) > 0, 'text-danger': (getCurrentStock(selectedItem) - selectedItem?.lastQuantity) < 0, 'text-secondary': (getCurrentStock(selectedItem) - selectedItem?.lastQuantity) === 0 }">{{
+                getCurrentStock(selectedItem) - selectedItem?.lastQuantity }}
+                {{getBaseUnit(selectedItem)}}.</span></p>
+        <p><strong>Fecha:</strong> {{ getDate(selectedItem?.createdAt) | date:'short' }}</p>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="modal.close('Close click')">Cerrar</button>
     </div>
 </ng-template>

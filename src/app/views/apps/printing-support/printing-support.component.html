@@ -29,22 +29,22 @@
     <p role="status">No hay incidentes registrados para esta búsqueda.</p>
     } @else {
     <div class="table-responsive">
-      <table class="table table-hover align-middle">
-        <thead>
-          <tr>
-            <th scope="col">Fecha y hora</th>
-            <th scope="col">Comercio</th>
-            <th scope="col">Paso</th>
-            <th scope="col">Problema</th>
+      <table class="table table-stacked table-hover align-middle" role="table">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">Fecha y hora</th>
+            <th scope="col" role="columnheader">Comercio</th>
+            <th scope="col" role="columnheader">Paso</th>
+            <th scope="col" role="columnheader">Problema</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           @for (incident of incidents; track $index) {
-          <tr>
-            <td class="text-nowrap">{{ incident.occurredAt | date:'dd/MM/yyyy HH:mm:ss' }}</td>
-            <td>{{ incident.clientName || 'Comercio' }} (#{{ incident.clientId }})</td>
-            <td>{{ incident.stage === 'discovery' ? 'Detectar ticketera' : 'Imprimir ticket' }}</td>
-            <td>{{ reasons[incident.reason] }} @if (incident.httpStatus) { (HTTP {{ incident.httpStatus }}) }</td>
+          <tr role="row">
+            <td role="cell" data-label="Fecha y hora">{{ incident.occurredAt | date:'dd/MM/yyyy HH:mm:ss' }}</td>
+            <td role="cell" data-label="Comercio">{{ incident.clientName || 'Comercio' }} (#{{ incident.clientId }})</td>
+            <td role="cell" data-label="Paso">{{ incident.stage === 'discovery' ? 'Detectar ticketera' : 'Imprimir ticket' }}</td>
+            <td role="cell" data-label="Problema">{{ reasons[incident.reason] }} @if (incident.httpStatus) { (HTTP {{ incident.httpStatus }}) }</td>
           </tr>
           }
         </tbody>

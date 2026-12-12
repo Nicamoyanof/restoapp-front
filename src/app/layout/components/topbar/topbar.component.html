@@ -1,30 +1,20 @@
 <header class="topbar d-flex">
-  <!-- Sidebar Logo -->
-  <app-logo-box />
-
-  <div class="container">
-    <div class="navbar-header">
+  <div class="container-fluid">
+    <div class="navbar-header gap-2">
 
       <!-- Menu Toggle Button (sm-hover) -->
       <button type="button" class="btn btn-link d-flex button-sm-hover button-toggle-menu"
-        aria-label="Abrir menú" (click)="toggleMobileMenu()">
+        aria-label="Menú principal" aria-controls="main-menu" [attr.aria-expanded]="menuExpanded"
+        (click)="toggleMobileMenu()">
         <i class="ri-menu-2-line button-sm-hover-icon text-white"></i>
       </button>
 
-      <div class="d-flex align-items-center gap-2">
-        <!-- App Search-->
-        <!-- <form class="app-search d-none d-md-block me-auto">
-                    <div class="position-relative">
-                        <input type="search" class="form-control" placeholder="Start typing..." autocomplete="off"
-                            value="">
-                        <i class="ri-search-line search-widget-icon"></i>
-                    </div>
-                </form> -->
-      </div>
+      <app-logo-box />
 
       <div class="d-flex align-items-center gap-2 ms-auto">
         <div class="topbar-item">
-          <button type="button" (click)="changeTheme()" class="topbar-button" id="light-dark-mode">
+          <button type="button" (click)="changeTheme()" class="topbar-button" id="light-dark-mode"
+            [attr.aria-label]="color === 'light' ? 'Activar tema oscuro' : 'Activar tema claro'">
             @if (color === 'light') {
             <i class="ri-moon-line fs-20 align-middle light-mode"></i>
             }@else{
@@ -90,17 +80,17 @@
 
         <!-- User -->
         <div class="dropdown topbar-item" ngbDropdown>
-          <a type="button" class="topbar-button p-0 arrow-none" ngbDropdownToggle id="page-header-user-dropdown"
-            data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+          <button type="button" class="topbar-button p-0 arrow-none" ngbDropdownToggle id="page-header-user-dropdown"
+            aria-label="Menú de usuario" aria-haspopup="true">
             <span class="d-flex align-items-center gap-2">
-              <img class="rounded-circle" width="32" [src]="picture" alt="user-image">
+              <img class="rounded-circle" width="32" height="32" [src]="picture" alt="">
               <span class="d-lg-flex flex-column gap-1 d-none">
                 @if (name) {
-                <h5 class="my-0 fs-13 text-uppercase text-reset fw-bold">{{name}}</h5>
+                <span class="topbar-user-name text-truncate fs-13 text-uppercase fw-bold">{{name}}</span>
                 }
               </span>
             </span>
-          </a>
+          </button>
           <div class="dropdown-menu dropdown-menu-end" ngbDropdownMenu>
 
             <!-- <a class="dropdown-item" routerLink="/pages/profile">
@@ -126,9 +116,9 @@
               <i class="bx bx-lock fs-18 align-middle me-2"></i><span class="align-middle">Lock
                 screen</span>
             </a> -->
-            <a class="dropdown-item" (click)="logout()">
+            <button type="button" class="dropdown-item" ngbDropdownItem (click)="logout()">
               <i class="bx bx-log-out fs-18 align-middle me-2"></i><span class="align-middle">Cerrar Sesión</span>
-            </a>
+            </button>
           </div>
         </div>
       </div>

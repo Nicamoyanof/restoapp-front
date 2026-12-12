@@ -1,0 +1,145 @@
+<main class="daily-summary">
+  <header class="summary-header">
+    <div>
+      <p class="restaurant-name">{{ restaurantName || 'Mesero Online' }}</p>
+      <h1>Resumen del día</h1>
+      <p class="text-body-secondary mb-0">{{ reportDate }} · Hora argentina</p>
+    </div>
+    <button type="button" class="btn btn-outline-primary refresh-button" (click)="load()" [disabled]="loading">
+      <i class="ri-refresh-line" aria-hidden="true"></i> Actualizar
+    </button>
+  </header>
+
+  @if (loading) {
+    <p class="report-panel mb-0" role="status">Cargando el resumen…</p>
+  } @else {
+    @if (orders; as sales) {
+      <section class="metric-grid" aria-label="Ventas del día">
+        <article class="report-panel main-metric">
+          <h2>Ventas cobradas</h2>
+          <p class="metric-value">{{ sales.salesCents / 100 | currency:'ARS':'symbol-narrow' }}</p>
+          <p>Pedidos cerrados hoy, con descuentos aplicados</p>
+        </article>
+        <article class="report-panel">
+          <h2>Pedidos cobrados</h2>
+          <p class="metric-value">{{ sales.closedOrders | number }}</p>
+          <p>{{ sales.newOrders | number }} iniciados hoy · {{ sales.cancelledOrders | number }} cancelados hoy</p>
+        </article>
+        <article class="report-panel">
+          <h2>Ticket promedio</h2>
+          <p class="metric-value">{{ sales.averageCents === null ? '—' :
+            (sales.averageCents / 100 | currency:'ARS':'symbol-narrow') }}</p>
+          <p>Por pedido cobrado</p>
+        </article>
+        <article class="report-panel">
+          <h2>Propinas</h2>
+          <p class="metric-value">{{ sales.tipCents / 100 | currency:'ARS':'symbol-narrow' }}</p>
+          <p>Registradas en pedidos cerrados hoy</p>
+        </article>
+      </section>
+
+      <div class="section-grid">
+        <section class="report-panel sales-by-hour" aria-labelledby="sales-by-hour-heading">
+          <h2 id="sales-by-hour-heading">Ventas por hora</h2>
+          @if (sales.hours.length) {
+            <ul class="hour-list">
+              @for (hour of sales.hours; track hour.hour) {
+                <li>
+                  <span>{{ hour.hour }}:00</span>
+                  <span class="hour-track" aria-hidden="true">
+                    <span [style.width.%]="peakCents > 0 ? hour.cents / peakCents * 100 : 0"></span>
+                  </span>
+                  <strong>{{ hour.cents / 100 | currency:'ARS':'symbol-narrow' }}</strong>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="empty-message">Todavía no hay pedidos cobrados hoy.</p>
+          }
+        </section>
+
+        <section class="report-panel" aria-labelledby="payments-heading">
+          <h2 id="payments-heading">Medios de pago</h2>
+          @if (sales.payments.length) {
+            <ul class="report-list">
+              @for (payment of sales.payments; track payment.id) {
+                <li>
+                  <div>
+                    {{ payment.name }}
+                    <span class="entry-note">{{ payment.orders | number }} {{ payment.orders === 1 ? 'pedido' : 'pedidos' }}</span>
+                  </div>
+                  <strong>{{ payment.cents / 100 | currency:'ARS':'symbol-narrow' }}</strong>
+                </li>
+              }
+            </ul>
+            <p class="panel-footnote">Descuentos aplicados: {{ sales.discountCents / 100 | currency:'ARS':'symbol-narrow' }}</p>
+          } @else {
+            <p class="empty-message">Todavía no hay pagos registrados hoy.</p>
+          }
+        </section>
+      </div>
+    } @else {
+      <p class="report-panel mb-0" role="status">No pudimos cargar los pedidos. Actualizá para volver a intentar.</p>
+    }
+
+    <div class="section-grid operations-grid">
+      @if (orders; as sales) {
+        <section class="report-panel" aria-labelledby="products-heading">
+          <h2 id="products-heading">Productos más vendidos</h2>
+          @if (sales.topProducts.length) {
+            <ol class="report-list product-list">
+              @for (product of sales.topProducts; track product.id) {
+                <li>
+                  <span>{{ product.name }}</span>
+                  <strong>{{ product.quantity | number }} u.</strong>
+                </li>
+              }
+            </ol>
+          } @else {
+            <p class="empty-message">Todavía no hay productos vendidos en pedidos cerrados hoy.</p>
+          }
+        </section>
+      }
+
+      <section class="report-panel" aria-labelledby="operations-heading">
+        <h2 id="operations-heading">En este momento</h2>
+        @if (orders; as active) {
+          <dl class="status-grid">
+            <div><dt>Pedidos abiertos</dt><dd>{{ active.activeOrders | number }}</dd></div>
+            <div><dt>Pedidos esperando pago</dt><dd>{{ active.awaitingPayment | number }}</dd></div>
+            <div><dt>Ítems pendientes de cocina</dt><dd>{{ active.kitchenItems | number }}</dd></div>
+          </dl>
+        }
+        <h3>Mesas</h3>
+        @if (tables; as tableCounts) {
+          <dl class="status-grid">
+            @for (table of tableCounts; track table.label) {
+              <div><dt>{{ table.label }}</dt><dd>{{ table.count | number }}</dd></div>
+            }
+          </dl>
+        } @else {
+          <p class="empty-message">No pudimos cargar el estado de las mesas.</p>
+        }
+      </section>
+
+      <section class="report-panel" aria-labelledby="purchases-heading">
+        <h2 id="purchases-heading">Compras de stock</h2>
+        @if (purchases; as stock) {
+          @if (stock.count) {
+            <p class="metric-value">{{ stock.cents / 100 | currency:'ARS':'symbol-narrow' }}</p>
+            <p>{{ stock.count | number }} {{ stock.count === 1 ? 'compra registrada hoy' : 'compras registradas hoy' }}.</p>
+            <p class="panel-footnote">Importe estimado a partir del costo unitario registrado.
+              @if (stock.unpriced) { Compras sin costo informado: {{ stock.unpriced | number }}. }
+            </p>
+          } @else {
+            <p class="empty-message">Todavía no hay compras de stock registradas hoy.</p>
+          }
+        } @else {
+          <p class="empty-message">No pudimos cargar las compras de stock.</p>
+        }
+      </section>
+    </div>
+
+    <p class="report-timestamp">Consultado a las {{ consultedAt }}</p>
+  }
+</main>

@@ -24,7 +24,7 @@ import {
 import { NgbRatingModule } from '@ng-bootstrap/ng-bootstrap';
 import { SelectFormInputDirective } from '@core/directives/select-form-input.directive';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { CommonModule, NgClass } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { ProductService } from '@/app/services/product.service';
 import Toastify from 'toastify-js';
 import { CategoryProductService } from '@/app/services/category-product.service';
@@ -45,7 +45,6 @@ import Swal from 'sweetalert2';
     SelectFormInputDirective,
     ReactiveFormsModule,
     RouterLink,
-    NgClass,
     NgxMaskDirective,
     CommonModule,
   ],

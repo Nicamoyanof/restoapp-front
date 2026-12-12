@@ -22,73 +22,64 @@
   </div>
   <div class="">
     <div class="table-responsive">
-      <table class="table align-middle mb-0 table-hover table-centered">
-        <thead class="bg-light-subtle fs-12 text-uppercase">
-          <tr>
-            <th>Nro de Orden</th>
+      <table class="table table-stacked align-middle mb-0 table-hover table-centered" role="table">
+        <thead class="bg-light-subtle fs-12 text-uppercase" role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">Nro de Orden</th>
             <!-- <th>Cliente</th> -->
-            <th>Nombre de los Artículos</th>
-            <th>Mesa</th>
-            <th>Cantidad</th>
-            <!-- <th>Precio por Artículo</th> -->
+            <th scope="col" role="columnheader">Nombre de los Artículos</th>
+            <th scope="col" role="columnheader">Mesa</th>
+            <th scope="col" role="columnheader">Cantidad</th>
             <!-- <th>Método de Pago</th> -->
-            <th>Tiempo de Espera</th>
-            <th>Estado de Entrega</th>
-            <th>Notas</th>
-            <th>Acción</th>
+            <th scope="col" role="columnheader">Tiempo de Espera</th>
+            <th scope="col" role="columnheader">Estado de Entrega</th>
+            <th scope="col" role="columnheader">Notas</th>
+            <th scope="col" role="columnheader">Acción</th>
           </tr>
         </thead>
-        <tbody>
-          @for (order of ordersData; track $index) {
-          <tr [ngClass]="{ 'blink-row': getAlertClass(order) }">
-            <td>#ORD-{{order.orderId}}</td>
+        <tbody role="rowgroup">
+          @for (order of ordersData; track order.key) {
+          <tr [ngClass]="{ 'blink-row': getAlertClass(order) }" role="row">
+            <td role="cell" data-label="Orden">#ORD-{{order.orderId}}</td>
             <!-- <td>
               <div class="link-primary fw-medium">{{order.customer}} </div>
             </td> -->
-            <td>
+            <td role="cell" data-label="Artículo">
               <p class="mb-1">{{order.product}}
               </p>
             </td>
-            <td>{{order.tableNumber}}</td>
-            <td>
+            <td role="cell" data-label="Mesa">{{order.tableNumber}}</td>
+            <td role="cell" data-label="Cantidad">
               <p class="mb-1">{{order.quantity}}</p>
             </td>
-            <!-- <td>
-              @for (item of order.items; track $index) {
-              <p class="mb-1">${{item.pricePerItem}}</p>
-              }
-            </td> -->
             <!-- <td>{{ order.paymentMethod }}<i [class]="order.icon"></i></td> -->
-            <td>{{ order.tsCreated | timeAgo }}</td>
+            <td role="cell" data-label="Tiempo de espera">{{ order.tsCreated | timeAgo }}</td>
             <!-- <td>{{ order.address }}</td> -->
-            <td> <span class="badge px-2 py-1 fs-11 border" [ngClass]="getBadgeClasses(order.status)">
+            <td role="cell" data-label="Estado"> <span class="badge px-2 py-1 fs-11 border" [ngClass]="getBadgeClasses(order.status)">
                 {{ getStatusText(order.status) }}
               </span></td>
-            <td>
+            <td role="cell" data-label="Notas" class="table-cell-wide">
               @if (order.notes) {
-              <p>{{order.notes}}</p>
+              <p class="mb-0">{{order.notes}}</p>
+              } @else {
+              <span class="text-body-secondary">—</span>
               }
             </td>
-            <td>
-              <div class="d-flex gap-3">
-                <div class="text-muted" ngbTooltip="Ver Pedido" style="cursor: pointer;"
-                  (click)="openModal(centered, { centered: true }, order)"><i
-                    class="ri-eye-line align-middle fs-20"></i></div>
-                <!-- agregar boton segun estado, si esta pendiente -> pasar a en preparacion si esta en preparacion a entregado para el boton de marcar como en preparacion quiero un icono mas representativo-->
+            <td role="cell" data-label="Acciones" class="table-cell-wide">
+              <div class="table-actions">
+                <button type="button" class="btn btn-sm btn-outline-secondary" aria-label="Ver pedido"
+                  (click)="openModal(centered, { centered: true }, order)">
+                  <i class="ri-eye-line align-middle" aria-hidden="true"></i>
+                </button>
                 @if (order.status == 0) {
-                <span class="bg-primary text-light badge px-2 py-1 fs-11 border"
-                  style="display: flex; align-items: center; cursor: pointer;" ngbTooltip="Marcar como En Preparación"
-                  (click)="updateOrderStatus(order.orderId, order.itemId, 1)">Cambiar a En Preparación
-                </span>
+                <button type="button" class="btn btn-sm btn-primary"
+                  [disabled]="pendingKeys.has(order.key)"
+                  (click)="updateOrderStatus(order.orderId, order.itemId, 1)">Cambiar a En Preparación</button>
                 }@else if (order.status == 1) {
-                <span class="bg-success text-light badge px-2 py-1 fs-11 border"
-                  style="display: flex; align-items: center; cursor: pointer;" ngbTooltip="Marcar como Entregado"
-                  (click)="updateOrderStatus(order.orderId, order.itemId, 2)">Cambiar a Entregado</span>
+                <button type="button" class="btn btn-sm btn-success"
+                  [disabled]="pendingKeys.has(order.key)"
+                  (click)="updateOrderStatus(order.orderId, order.itemId, 2)">Cambiar a Entregado</button>
                 }
-
-                <!-- <div class="link-dark"><i class="ri-edit-line align-middle fs-20"></i></div>
-                <div class="link-danger"><i
-                    class="ri-delete-bin-5-line align-middle fs-20"></i></div> -->
               </div>
             </td>
           </tr>
@@ -123,8 +114,6 @@
         <li><strong>Cantidad:</strong> {{ orderSelected.quantity }}</li>
         <br>
         <li><strong>Notas:</strong> {{ orderSelected.notes }}</li>
-        <br>
-        <li><strong>Precio Total:</strong> ${{ orderSelected.subtotal | number:'1.2-2' }}</li>
         <br>
         <li><strong>Tiempo de Espera:</strong> {{ orderSelected.tsCreated | timeAgo }} </li>
       </ul>

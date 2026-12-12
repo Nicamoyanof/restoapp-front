@@ -28,6 +28,7 @@ import { RestaurantTablesComponent } from './apps/restaurant-tables/restaurant-t
 import { PaymentMethodsComponent } from './apps/payment-methods/payment-methods.component';
 import { HistoricalOrdersComponent } from './apps/historical-orders/historical-orders.component';
 import { clientGuard } from '../guards/client.guard';
+import { webAccessGuard } from '../guards/web-access.guard';
 import { EditOrderComponent } from './apps/edit-order/edit-order.component';
 import { KitchenSettingsComponent } from './apps/settings/kitchen-settings/kitchen-settings.component';
 import { IngredientsComponent } from './apps/ingredients/ingredients.component';
@@ -40,6 +41,13 @@ import { AddSpentComponent } from './apps/spent/add-spent/add-spent.component';
 import { CountStockComponent } from './apps/inventory/count-stock/count-stock.component';
 
 export const VIEWS_ROUTES: Route[] = [
+  {
+    path: 'historial-de-accesos',
+    loadComponent: () => import('./apps/web-access-history/web-access-history.component')
+      .then((module) => module.WebAccessHistoryComponent),
+    canActivate: [webAccessGuard],
+    data: { title: 'Historial de accesos' },
+  },
   {
     path: 'soporte/impresion',
     loadComponent: () => import('./apps/printing-support/printing-support.component')

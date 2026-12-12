@@ -1,0 +1,39 @@
+:host { display: block; }
+
+.kitchen-screen {
+  max-width: 105rem;
+  margin-inline: auto;
+  padding: clamp(0.75rem, 3vw, 2.5rem);
+  overflow-wrap: anywhere;
+}
+
+.monitor-header,
+.monitor-version {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.monitor-header {
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.monitor-header h1 {
+  margin: 0;
+  font-size: clamp(1.6rem, 4vw, 2.6rem);
+}
+
+.monitor-status { color: var(--bs-secondary-color); }
+.monitor-status.live { color: var(--bs-success-text-emphasis); }
+
+.monitor-version .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  font-weight: 700;
+}
+
+.monitor-version span { font-weight: 500; }

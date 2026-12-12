@@ -1,6 +1,6 @@
 <div class="wrapper">
     <app-main-nav />
-    <app-topbar (mobileMenuButtonClicked)="onToggleMobileMenu()" />
+    <app-topbar [menuExpanded]="menuExpanded" (mobileMenuButtonClicked)="onToggleMobileMenu()" />
     <div class="page-container">
         <div class="page-content">
             <router-outlet />

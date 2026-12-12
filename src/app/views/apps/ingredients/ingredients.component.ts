@@ -23,7 +23,7 @@ export class IngredientsComponent implements OnInit {
   currentPage: number = 1;
   pageSize: number = 10;
   totalItems: number = 10;
-  maxSize: number = Math.ceil(this.totalItems / this.pageSize);
+  maxSize = 5;
   formGroup: any;
   selectedItem: any = null;
 

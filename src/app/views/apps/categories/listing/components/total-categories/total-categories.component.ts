@@ -24,7 +24,7 @@ export class TotalCategoriesComponent implements AfterViewInit {
   @Output() reload: any = new EventEmitter<void>();
   pageSize = 10;
   currentPage = 1;
-  maxSize = Math.ceil(this.totalItems / this.pageSize);
+  maxSize = 5;
 
   ngAfterViewInit() {}
 

@@ -6,9 +6,12 @@ import {
   HttpEvent,
   HttpErrorResponse,
   HttpResponse,
+  HttpContextToken,
 } from '@angular/common/http';
 import { Observable, from, of, throwError } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
+
+export const SKIP_OFFLINE_QUEUE = new HttpContextToken(() => false);
 import { OfflineQueueService } from '../services/offline-queue.service';
 
 @Injectable()
@@ -20,7 +23,7 @@ export class OfflineInterceptor implements HttpInterceptor {
     next: HttpHandler
   ): Observable<HttpEvent<any>> {
     // ✅ nunca tocar preflight
-    if (req.method === 'OPTIONS') return next.handle(req);
+    if (req.method === 'OPTIONS' || req.context.get(SKIP_OFFLINE_QUEUE)) return next.handle(req);
 
     const method = req.method.toUpperCase();
     const isWrite =

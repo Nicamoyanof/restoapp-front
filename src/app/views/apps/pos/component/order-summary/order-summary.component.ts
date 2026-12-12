@@ -34,7 +34,17 @@ import Swal from 'sweetalert2';
     DecimalPipe,
   ],
   templateUrl: './order-summary.component.html',
-  styles: ``,
+  styles: `
+    .order-item-text {
+      flex: 1 1 12rem;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .order-quantity {
+      width: 3rem;
+    }
+  `,
 })
 export class OrderSummaryComponent implements OnChanges, AfterViewInit {
   value: number = 1;

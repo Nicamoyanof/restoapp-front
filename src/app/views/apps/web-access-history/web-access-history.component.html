@@ -1,0 +1,54 @@
+<section class="card" aria-labelledby="access-heading">
+  <header class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <h1 id="access-heading" class="h4 mb-0">Historial de accesos</h1>
+    <button type="button" class="btn btn-outline-primary" [disabled]="loading" (click)="load()">Actualizar</button>
+  </header>
+
+  <div class="card-body">
+    <p class="text-body-secondary">Hasta 200 accesos de los últimos 30 días. Las fechas se muestran en hora argentina.</p>
+    @if (loading) {
+      <p class="mb-0" role="status">Cargando accesos…</p>
+    } @else if (error) {
+      <p class="alert alert-warning mb-0" role="alert">{{ error }}</p>
+    } @else if (!visits().length) {
+      <p class="mb-0">Todavía no hay accesos registrados.</p>
+    } @else {
+      <div class="access-search mb-3">
+        <label class="form-label" for="access-search">Buscar por nombre o correo</label>
+        <input id="access-search" type="search" class="form-control" [value]="query()"
+          (input)="query.set($any($event.target).value)">
+      </div>
+      @if (filteredVisits().length) {
+        <div class="table-responsive">
+          <table class="table table-stacked align-middle mb-0" role="table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col">Fecha y hora</th>
+                <th role="columnheader" scope="col">Nombre</th>
+                <th role="columnheader" scope="col">Correo</th>
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              @for (visit of filteredVisits(); track visit) {
+                <tr role="row">
+                  <td role="cell" data-label="Fecha y hora">
+                    <time [attr.datetime]="visit.occurredAt">{{ visitTime(visit.occurredAt) }}</time>
+                  </td>
+                  <td role="cell" data-label="Nombre">{{ visit.name || 'Sin nombre' }}</td>
+                  <td role="cell" data-label="Correo" class="table-cell-wide">
+                    {{ visit.email || 'Sin correo informado' }}
+                    @if (visit.email && !visit.emailVerified) {
+                      <span class="d-block text-body-secondary">Correo sin verificar</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="mb-0" role="status">No hay accesos que coincidan con la búsqueda.</p>
+      }
+    }
+  </div>
+</section>

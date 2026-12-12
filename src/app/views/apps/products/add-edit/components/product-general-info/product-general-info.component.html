@@ -9,7 +9,7 @@
           <div class="mb-3">
             <label for="product-name" class="form-label">Nombre del Producto</label>
             <input type="text" id="product-name" class="form-control" placeholder="Nombre del producto"
-              formControlName="name">
+              formControlName="name" [class.is-invalid]="formGroup.get('name')?.invalid && formGroup.get('name')?.touched">
             <!-- agregar contador de caracteres (max 150 )-->
             <div class="form-text text-end"><small>
                 {{ formGroup.get('name')?.value?.length || 0 }}/150
@@ -19,7 +19,7 @@
               @if (formGroup.get('name')?.errors?.['required']) {
               <div>El nombre del producto es obligatorio.</div>
               }
-              @if (formGroup.values.name.length > 150) {
+              @if (formGroup.get('name')?.errors?.['maxlength']) {
 
               <div>El nombre del producto no puede exceder los 150
                 caracteres.</div>
@@ -94,59 +94,50 @@
   </form>
 </div>
 
-<div class="card" style="position: relative;">
-  <div class="card-header d-flex justify-content-between align-items-center">
+<div class="card">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
     <h4 class="card-title mb-0">Receta</h4>
     <button type="button" class="btn btn-sm btn-outline-primary" (click)="addRecipeItem()">
-      <i class="ri-add-line"></i> Agregar ingrediente
+      <i class="ri-add-line" aria-hidden="true"></i> Agregar ingrediente
     </button>
   </div>
 
   <form [formGroup]="formGroupRecipe">
     <div class="card-body">
-      <div class="table-responsive" style="overflow: visible !important;">
-        <table class="table table-centered table-nowrap mb-0" style="overflow-y: visible !important;">
-          <thead class="table-light">
-            <tr>
-              <th style="width: 45%;">Ingrediente</th>
-              <th style="width: 20%;">Cantidad</th>
-              <th style="width: 20%;">Costo</th>
-              <th style="width: 15%;">Acción</th>
-            </tr>
-          </thead>
-
-          <tbody formArrayName="recipeItems">
-            @for (group of recipeItems.controls; track $index) {
-            <tr [formGroupName]="$index">
-              <td>
-                <select selectFormInput [tigerValue]="resetEmitter" class="form-control" data-choices
-                  data-choices-groups data-placeholder="Seleccione un ingrediente" formControlName="ingredientId">
-                  <option value="">Seleccione un ingrediente</option>
-                  @for (ing of ingredients; track ing.id) {
-                  <option [value]="ing.id">{{ ing.name }}</option>
-                  }
-                </select>
-              </td>
-
-              <td class="d-flex align-items-center gap-2">
-                <input type="text" class="form-control" mask="separator" [thousandSeparator]="'.'" [decimalMarker]="','"
-                  placeholder="0,00" formControlName="quantity">
-                <span>{{ getBaseUnitSymbol($index) }}</span>
-              </td>
-
-              <td>
-                {{getCostValue($index ) | number : '1.2-2'}}
-              </td>
-
-              <td class="text-end">
-                <button type="button" class="btn btn-danger btn-sm" (click)="removeRecipeItem($index)">
-                  <i class="ri-delete-bin-5-line"></i>
-                </button>
-              </td>
-            </tr>
-            }
-          </tbody>
-        </table>
+      <div formArrayName="recipeItems">
+        @for (group of recipeItems.controls; track group) {
+        <div class="row g-2 align-items-start border-bottom pb-3 mb-2" [formGroupName]="$index">
+          <div class="col-12 col-md-6">
+            <label class="form-label" [for]="'recipe-ingredient-' + $index">Ingrediente</label>
+            <select selectFormInput [tigerValue]="resetEmitter" class="form-control" data-choices
+              data-choices-groups data-placeholder="Seleccione un ingrediente" formControlName="ingredientId"
+              [id]="'recipe-ingredient-' + $index">
+              <option value="">Seleccione un ingrediente</option>
+              @for (ing of ingredients; track ing.id) {
+              <option [value]="ing.id">{{ ing.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="col col-md-3">
+            <label class="form-label" [for]="'recipe-quantity-' + $index">Cantidad</label>
+            <div class="d-flex align-items-center gap-2">
+              <input type="text" inputmode="decimal" class="form-control" mask="separator" [thousandSeparator]="'.'"
+                [decimalMarker]="','" placeholder="0,00" formControlName="quantity" [id]="'recipe-quantity-' + $index">
+              <span>{{ getBaseUnitSymbol($index) }}</span>
+            </div>
+          </div>
+          <div class="col col-md">
+            <div class="form-label">Costo</div>
+            <div>{{ getCostValue($index) | number:'1.2-2' }}</div>
+          </div>
+          <div class="col-auto align-self-end">
+            <button type="button" class="btn btn-outline-danger" [attr.aria-label]="'Quitar ingrediente ' + ($index + 1)"
+              (click)="removeRecipeItem($index)">
+              <i class="ri-delete-bin-5-line" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+        }
       </div>
 
       <!-- Total (opcional) -->
@@ -161,13 +152,15 @@
 
 <div class="p-3 mb-3 rounded">
   <div class="row justify-content-end g-2">
-    <div class="col-lg-3">
-      <div class="btn btn-outline-secondary w-100"><i class="ri-close-circle-line"
-          [routerLink]="['/products/listing']"></i> Cancelar</div>
+    <div class="col-12 col-sm-auto">
+      <a class="btn btn-outline-secondary w-100" routerLink="/product/listing">
+        <i class="ri-close-circle-line" aria-hidden="true"></i> Cancelar
+      </a>
     </div>
-    <div class="col-lg-4" (click)="save()">
-      <div class="btn btn-primary w-100" [ngClass]="formGroup.invalid ? 'btn-invalid' : ''"><i class="ri-save-line"></i>
-        Guardar Cambios</div>
+    <div class="col-12 col-sm-auto">
+      <button type="button" class="btn btn-primary w-100" [disabled]="formGroup.invalid" (click)="save()">
+        <i class="ri-save-line" aria-hidden="true"></i> Guardar Cambios
+      </button>
     </div>
   </div>
 </div>

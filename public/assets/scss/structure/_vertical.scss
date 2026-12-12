@@ -55,6 +55,11 @@
       display: none;
     }
 
+    ngx-simplebar {
+      display: block;
+      height: 100%;
+    }
+
     &::before {
       content: "";
       position: absolute;
@@ -238,6 +243,7 @@
   // Main Content
   .page-container {
     min-height: calc(100vh - $topbar-height);
+    min-height: calc(100dvh - $topbar-height);
     display: flex;
     flex-direction: column;
     position: relative;
@@ -382,8 +388,17 @@ html[data-menu-size="hidden"] {
   .main-nav {
     margin-left: calc($main-nav-width * -1);
     margin-top: 0;
-    transition: all 0.3s ease-in-out;
-    padding-bottom: $topbar-height;
+    visibility: hidden;
+    transition: margin-left 0.3s ease-in-out, visibility 0.3s;
+    display: flex;
+    flex-direction: column;
+
+    ngx-simplebar {
+      height: auto;
+      flex: 1 1 auto;
+      min-height: 0;
+      overscroll-behavior: contain;
+    }
 
     .logo-box {
       display: block;
@@ -397,6 +412,7 @@ html[data-menu-size="hidden"] {
   &.sidebar-enable {
     .main-nav {
       margin-left: 0;
+      visibility: visible;
       z-index: 1055;
     }
   }
@@ -405,7 +421,10 @@ html[data-menu-size="hidden"] {
     padding-left: 0;
 
     .logo-box {
-      display: none;
+      display: flex;
+      position: static;
+      padding: 0;
+      background: transparent;
     }
   }
 }

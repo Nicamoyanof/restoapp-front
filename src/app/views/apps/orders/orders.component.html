@@ -1,12 +1,40 @@
-<app-orders-status [orderStatusData]="orderStatusData" (statusChange)="onStatusChange($event)" />
+<div [class.kitchen-screen]="version === 2">
+  <header class="monitor-header">
+    <div>
+      <h1>{{ version === 2 ? 'Cocina' : 'Monitor de cocina' }}</h1>
+      @if (version === 2 && !loading && !loadError) {
+        <p class="monitor-status mb-0" [class.live]="connected$ | async">
+          {{ (connected$ | async) ? 'En vivo' : 'Conectando en vivo…' }}
+        </p>
+      }
+    </div>
+    <nav class="monitor-version" aria-label="Versión del monitor de cocina">
+      <a routerLink="/orders" class="btn" [class.btn-primary]="version === 1" [class.btn-outline-primary]="version !== 1"
+        [attr.aria-current]="version === 1 ? 'page' : null">V1 <span>Listado</span></a>
+      <a routerLink="/cocina" class="btn" [class.btn-primary]="version === 2" [class.btn-outline-primary]="version !== 2"
+        [attr.aria-current]="version === 2 ? 'page' : null">V2 <span>Vista de cocina</span></a>
+    </nav>
+  </header>
 
-<div class="row">
-  <div class="col-xl-12">
-    @if (orders?.length === 0) {
-    <p>No hay pedidos activos</p>
+  @if (actionMessage) {
+    <p class="alert alert-warning" role="status">{{ actionMessage }}</p>
+  }
+
+  @if (loading) {
+    <p class="card p-3" role="status">Cargando pedidos de cocina…</p>
+  } @else if (loadError) {
+    <div class="alert alert-warning" role="status">
+      <p>{{ loadError }}</p>
+      <button type="button" class="btn btn-outline-secondary" (click)="load()">Reintentar</button>
+    </div>
+  } @else if (version === 2) {
+    <app-kitchen-board [items]="items" [pendingKeys]="pendingKeys" (changeStatus)="onChangeStatus($event)" />
+  } @else {
+    <app-orders-status [orderStatusData]="orderStatusData" (statusChange)="onStatusChange($event)" />
+    @if (visibleItems.length) {
+      <app-orders-summary [ordersData]="visibleItems" [pendingKeys]="pendingKeys" (changeStatus)="onChangeStatus($event)" />
     } @else {
-    <app-orders-summary [ordersData]="orders" (changeStatus)="onChangeStatus($event)"
-      (refreshOrder)="onRefreshOrder()" />
+      <p class="card p-3 mb-0">No hay ítems para este estado.</p>
     }
-  </div>
+  }
 </div>

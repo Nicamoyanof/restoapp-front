@@ -1,0 +1,61 @@
+<div class="queue-filters" role="group" aria-label="Estado de los ítems">
+  <button type="button" class="btn" [class.btn-primary]="filter() === 'active'"
+    [class.btn-outline-primary]="filter() !== 'active'" [attr.aria-pressed]="filter() === 'active'"
+    (click)="filter.set('active')">Por preparar ({{ openCount() }})</button>
+  <button type="button" class="btn" [class.btn-primary]="filter() === 'delivered'"
+    [class.btn-outline-primary]="filter() !== 'delivered'" [attr.aria-pressed]="filter() === 'delivered'"
+    (click)="filter.set('delivered')">Entregados ({{ deliveredCount() }})</button>
+</div>
+
+<div class="ticket-grid">
+  @for (ticket of tickets(); track ticket.orderId) {
+    <article class="kitchen-ticket" [class.overdue]="isOverdue(ticket)">
+      <header class="ticket-header">
+        <div>
+          <h2>{{ ticket.tableNumber === null ? 'Pedido #' + ticket.orderId : 'Mesa ' + ticket.tableNumber }}</h2>
+          @if (ticket.tableNumber !== null) {
+            <p class="mb-0 text-body-secondary">Pedido #{{ ticket.orderId }}</p>
+          }
+        </div>
+        @if (filter() === 'active') {
+          <p class="ticket-time mb-0">
+            @if (isOverdue(ticket)) { <span class="d-block">Demorado</span> }
+            {{ elapsedMinutes(ticket.oldestItem) }} min
+          </p>
+        }
+      </header>
+      <ul class="ticket-items">
+        @for (item of ticket.items; track item.key) {
+          <li>
+            <div class="item-heading">
+              <strong class="ticket-quantity">{{ item.quantity }}×</strong>
+              <div>
+                <h3>{{ item.product }}</h3>
+                @if (item.kitchenName) {
+                  <p class="mb-0 text-body-secondary">{{ item.kitchenName }}</p>
+                }
+              </div>
+            </div>
+            @if (item.notes) {
+              <p class="ticket-note"><strong>Nota</strong><br>{{ item.notes }}</p>
+            }
+            @if (item.status !== 2) {
+              <button type="button" class="btn item-action"
+                [class.btn-outline-primary]="item.status === 0" [class.btn-success]="item.status === 1"
+                [disabled]="pendingKeys().has(item.key)" (click)="advance(item)">
+                {{ item.status === 0 ? 'Empezar preparación' : 'Marcar entregado' }}
+              </button>
+              @if (item.status === 1) {
+                <p class="prep-status mb-0">En preparación</p>
+              }
+            }
+          </li>
+        }
+      </ul>
+    </article>
+  } @empty {
+    <p class="empty-queue" role="status">
+      {{ filter() === 'active' ? 'No hay ítems pendientes en cocina.' : 'No hay ítems entregados en los pedidos activos.' }}
+    </p>
+  }
+</div>

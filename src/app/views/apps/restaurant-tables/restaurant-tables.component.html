@@ -1,18 +1,13 @@
 <div class="card">
-  <div class="card-header row">
-    <h4 class="card-title col-6 mb-0 d-flex align-items-center">Gestión de Mesas</h4>
-    <div class="col-6">
-      <div class="card-tools float-end">
-        <button class="btn btn-primary btn-sm" (click)="openModal(centered, { centered: true })">Agregar
-          Mesa</button>
-      </div>
-    </div>
+  <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <h4 class="card-title mb-0">Gestión de Mesas</h4>
+    <button type="button" class="btn btn-primary" (click)="openModal(centered, { centered: true })">Agregar Mesa</button>
   </div>
   <!-- dibujame mesas y segun el estado el color sin tabla un listado de mesas-->
   <div class="card-body">
     <div class="row">
       @for (table of tables; track $index) {
-      <div class="col-lg-3 col-md-4 col-sm-6 mb-4" (click)="openEnd(rightOffcanvas, table)">
+      <div class="col-sm-6 col-md-4 col-xl-3 mb-3" (click)="openEnd(rightOffcanvas, table)">
         <div class="card text-center table-card" [ngClass]="{
        'bg-success':   table.status === 0,
        'bg-warning':   table.status === 1,
@@ -25,15 +20,20 @@
      }">
 
           <div class="card-header d-flex justify-content-end">
-            <button class="btn btn-sm btn-light me-1" (click)=" editTable(table); $event.stopPropagation();">
+            <button type="button" class="btn btn-sm btn-light me-1" [attr.aria-label]="'Editar mesa ' + table.number"
+              (click)="editTable(table); $event.stopPropagation();">
               <i class="bx bx-pencil"></i>
             </button>
-            <button class="btn btn-sm btn-danger" (click)="deleteTable(table.id); $event.stopPropagation();">
+            <button type="button" class="btn btn-sm btn-danger" [attr.aria-label]="'Eliminar mesa ' + table.number"
+              (click)="deleteTable(table.id); $event.stopPropagation();">
               <i class="bx bx-trash"></i>
             </button>
           </div>
           <div class="card-body">
-            <h5 class="card-title">Mesa {{ table.number }}</h5>
+            <h5 class="card-title">
+              <button type="button" class="btn p-0 text-reset fw-bold"
+                (click)="openEnd(rightOffcanvas, table); $event.stopPropagation()">Mesa {{ table.number }}</button>
+            </h5>
             <p class="card-text">Capacidad: {{ table.capacity }}</p>
             @if (table.section) {
             <p class="card-text">Sección: {{ table.section }}</p>
@@ -121,8 +121,8 @@
       </div>
       }
       @else if (!tableSelected?.order?.id) {
-      <div class="mb-3 text-end">
-        <button type="button" class="btn btn-secondary me-2" data-bs-dismiss="offcanvas">Cancelar</button>
+      <div class="mb-3 d-flex flex-wrap justify-content-end gap-2">
+        <button type="button" class="btn btn-secondary" (click)="offcanvas.dismiss('cancel')">Cancelar</button>
         <button type="button" class="btn btn-primary" (click)="updateTableStatus()"
           [disabled]="formGroupStateTable.invalid">Guardar</button>
       </div>

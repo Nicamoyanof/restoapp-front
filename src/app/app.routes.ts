@@ -16,6 +16,20 @@ export const routes: Routes = [
     pathMatch: 'full',
   },
   {
+    path: 'resumen-del-dia',
+    loadComponent: () => import('./views/daily-summary/daily-summary.component')
+      .then((module) => module.DailySummaryComponent),
+    canActivate: [authGuard, clientGuard],
+    data: { title: 'Resumen del día' },
+  },
+  {
+    path: 'cocina',
+    loadComponent: () => import('./views/apps/orders/orders.component')
+      .then((module) => module.OrdersComponent),
+    canActivate: [authGuard, clientGuard],
+    data: { title: 'Monitor de cocina V2', kitchenVersion: 2 },
+  },
+  {
     path: '',
     component: LayoutComponent,
     loadChildren: () =>

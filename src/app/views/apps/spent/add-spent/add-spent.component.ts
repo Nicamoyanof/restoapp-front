@@ -2,7 +2,7 @@ import { BaseUnitEnum } from '@common/base-units';
 import { IngredientsService } from '@/app/services/ingredients.service';
 import { ProductService } from '@/app/services/product.service';
 import { StockMovementService } from '@/app/services/stock-movement.service';
-import { CommonModule, NgClass } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, OnInit } from '@angular/core';
 import {
   FormBuilder,
@@ -18,7 +18,6 @@ import Swal from 'sweetalert2';
   selector: 'app-add-spent',
   imports: [
     RouterLink,
-    NgClass,
     FormsModule,
     ReactiveFormsModule,
     SelectFormInputDirective,

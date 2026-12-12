@@ -1,54 +1,50 @@
-<div class="modal-dialog modal-dialog-centered modal-lg">
-  <div class="modal-content">
-    <div class="modal-header">
-      <h5 class="modal-title" id="exampleModalCenterTitle">Imprimir Ticket</h5>
-      <button type="button" class="btn-close" aria-label="Cerrar" (click)="closeModal.emit()"></button>
-    </div>
-    <div class="modal-body">
-      <div class="row">
-        <div class="col-12">
-          <div class="form-group">
-            <label for="ticketSelect" class="form-label">Ticketera</label>
-            <select id="ticketSelect" class="form-select" [(ngModel)]="selectedPrinter"
-              [disabled]="checking || printing || printers.length === 0">
-              <option value="" disabled>Elegí una ticketera</option>
-              @for (printer of printers; track $index) {
-              <option [value]="printer.name">
-                {{ printer.name }}
-              </option>
-              }
-            </select>
-          </div>
-        </div>
+<div class="modal-header">
+  <h5 class="modal-title" id="exampleModalCenterTitle">Imprimir Ticket</h5>
+  <button type="button" class="btn-close" aria-label="Cerrar" (click)="closeModal.emit()"></button>
+</div>
+<div class="modal-body">
+  <div class="row">
+    <div class="col-12">
+      <div class="form-group">
+        <label for="ticketSelect" class="form-label">Ticketera</label>
+        <select id="ticketSelect" class="form-select" [(ngModel)]="selectedPrinter"
+          [disabled]="checking || printing || printers.length === 0">
+          <option value="" disabled>Elegí una ticketera</option>
+          @for (printer of printers; track $index) {
+          <option [value]="printer.name">
+            {{ printer.name }}
+          </option>
+          }
+        </select>
       </div>
-      <div aria-live="polite">
-        @if (checking) {
-        <p class="mt-3 mb-0">Buscando impresoras en esta computadora…</p>
-        }
-        @if (diagnosis) {
-        <div class="alert mt-3 mb-0" [class]="'alert-' + diagnosis.tone">{{ diagnosis.text }}</div>
-        }
-        @if (printResult) {
-        <div class="alert mt-3 mb-0" [class]="'alert-' + printResult.tone">{{ printResult.text }}</div>
-        }
-        @if (printResult?.tone === 'success' && supportReport?.tone !== 'success') {
-        <button type="button" class="btn btn-link px-0 mt-1" (click)="reportMissingPaper()" [disabled]="reporting">
-          {{ reporting ? 'Avisando a soporte…' : 'Reportar que no salió el papel' }}
-        </button>
-        }
-        @if (supportReport) {
-        <div class="alert mt-3 mb-0" [class]="'alert-' + supportReport.tone">{{ supportReport.text }}</div>
-        }
-      </div>
-    </div>
-    <div class="modal-footer">
-      <button type="button" class="btn btn-outline-primary me-auto" (click)="diagnosePrinter()"
-        [disabled]="checking || printing">Diagnosticar ticketera</button>
-      <button type="button" class="btn btn-secondary" (click)="closeModal.emit()">Cerrar</button>
-      <button type="button" class="btn btn-primary" (click)="printTicket()"
-        [disabled]="checking || printing || reporting || !selectedPrinter || !order?.id">
-        {{ printing ? 'Enviando…' : 'Imprimir ticket' }}
-      </button>
     </div>
   </div>
+  <div aria-live="polite">
+    @if (checking) {
+    <p class="mt-3 mb-0">Buscando impresoras en esta computadora…</p>
+    }
+    @if (diagnosis) {
+    <div class="alert mt-3 mb-0" [class]="'alert-' + diagnosis.tone">{{ diagnosis.text }}</div>
+    }
+    @if (printResult) {
+    <div class="alert mt-3 mb-0" [class]="'alert-' + printResult.tone">{{ printResult.text }}</div>
+    }
+    @if (printResult?.tone === 'success' && supportReport?.tone !== 'success') {
+    <button type="button" class="btn btn-link px-0 mt-1" (click)="reportMissingPaper()" [disabled]="reporting">
+      {{ reporting ? 'Avisando a soporte…' : 'Reportar que no salió el papel' }}
+    </button>
+    }
+    @if (supportReport) {
+    <div class="alert mt-3 mb-0" [class]="'alert-' + supportReport.tone">{{ supportReport.text }}</div>
+    }
+  </div>
+</div>
+<div class="modal-footer">
+  <button type="button" class="btn btn-outline-primary me-auto" (click)="diagnosePrinter()"
+    [disabled]="checking || printing">Diagnosticar ticketera</button>
+  <button type="button" class="btn btn-secondary" (click)="closeModal.emit()">Cerrar</button>
+  <button type="button" class="btn btn-primary" (click)="printTicket()"
+    [disabled]="checking || printing || reporting || !selectedPrinter || !order?.id">
+    {{ printing ? 'Enviando…' : 'Imprimir ticket' }}
+  </button>
 </div>

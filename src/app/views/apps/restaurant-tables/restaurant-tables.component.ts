@@ -181,7 +181,7 @@ export class RestaurantTablesComponent implements OnInit {
     if (this.tableSelected.order) {
       this.formGroup.get('status')?.disable();
     }
-    this.offcanvasService.open(content, { position: 'end' });
+    this.offcanvasService.open(content, { position: 'end', panelClass: 'table-details' });
   }
 
   updateTableStatus() {

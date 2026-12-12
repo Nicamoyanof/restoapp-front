@@ -10,8 +10,8 @@
       </div>
       <div class="card-body">
         <form [formGroup]="formGroup">
-          <div class="row">
-            <div class="col-12 row">
+          <div class="row gy-3">
+            <div class="col-12">
               <!-- quiero un radio button con las opciones producto o ingrediente porfdefult ninguno -->
               <label class="form-label">Tipo de Gasto</label>
               <div>
@@ -28,7 +28,7 @@
               </div>
             </div>
             @if (formGroup.get('isProduct').value) {
-            <div class="col-lg-4">
+            <div class="col-12 col-sm-6 col-lg-4">
               <div class="mb-3">
                 <label for="product" class="form-label">Productos</label>
                 <select selectFormInput [defaultValue]="formGroup.get('itemId').value" [tigerValue]="resetEmitter"
@@ -42,7 +42,7 @@
             </div>
             }
             @else if(formGroup.get('isProduct').value != null) {
-            <div class="col-lg-4">
+            <div class="col-12 col-sm-6 col-lg-4">
               <div class="mb-3">
                 <label for="ingredient" class="form-label">Ingredientes</label>
                 <select selectFormInput [defaultValue]="formGroup.get('itemId').value" [tigerValue]="resetEmitter"
@@ -55,7 +55,7 @@
               </div>
             </div>
             }
-            <div class="mb-3 col-4">
+            <div class="mb-3 col-12 col-sm-6 col-lg-4">
               <label for="quantity" class="form-label">Cantidad</label>
               <div class="d-flex align-items-center gap-2 ">
                 <input type="number" id="quantity" class="form-control" formControlName="quantity" />
@@ -63,7 +63,7 @@
               </div>
             </div>
 
-            <div class="mb-3 col-4">
+            <div class="mb-3 col-12 col-sm-6 col-lg-4">
               <label for="totalCost" class="form-label">Costo Total</label>
               <input type="number" id="totalCost" class="form-control" formControlName="totalCost" />
             </div>
@@ -77,14 +77,15 @@
     </div>
     <div class="p-3 mb-3 rounded">
       <div class="row justify-content-end g-2">
-        <div class="col-lg-3">
-          <div class="btn btn-outline-secondary w-100"><i class="ri-close-circle-lineri-save-line"
-              [routerLink]="['/categories/listing']"></i> Cancelar</div>
+        <div class="col-12 col-sm-auto">
+          <a class="btn btn-outline-secondary w-100" routerLink="/stock/movements">
+            <i class="ri-close-circle-line" aria-hidden="true"></i> Cancelar
+          </a>
         </div>
-        <div class="col-lg-4" (click)="save()">
-          <div class="btn btn-primary w-100" [ngClass]="formGroup.invalid ? 'btn-invalid' : ''"><i
-              class="ri-save-line"></i>
-            Guardar Cambios</div>
+        <div class="col-12 col-sm-auto">
+          <button type="button" class="btn btn-primary w-100" [disabled]="formGroup.invalid" (click)="save()">
+            <i class="ri-save-line" aria-hidden="true"></i> Guardar Cambios
+          </button>
         </div>
       </div>
     </div>

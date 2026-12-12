@@ -18,30 +18,30 @@
     </div>
     <div class="">
         <div class="table-responsive">
-            <table class="table align-middle mb-0 table-hover table-centered">
-                <thead class="bg-light-subtle fs-12 text-uppercase">
-                    <tr>
+            <table class="table table-stacked align-middle mb-0 table-hover table-centered" role="table">
+                <thead class="bg-light-subtle fs-12 text-uppercase" role="rowgroup">
+                    <tr role="row">
                         <!-- <th class="py-2">Photo</th> -->
-                        <th class="py-2">Nombre del Producto</th>
-                        <th class="w-25 py-2">Descripción</th>
+                        <th class="py-2" scope="col" role="columnheader">Nombre del Producto</th>
+                        <th class="w-25 py-2" scope="col" role="columnheader">Descripción</th>
                         <!-- <th class="w-25 py-2">Ingredientes</th> -->
-                        <th class="py-2">Precio</th>
+                        <th class="py-2" scope="col" role="columnheader">Precio</th>
                         <!-- <th class="py-2">Calificación</th> -->
-                        <th class="py-2">Categoría</th>
+                        <th class="py-2" scope="col" role="columnheader">Categoría</th>
                         <!-- <th class="py-2">Tipo de Comida</th> -->
-                        <th class="py-2">Acción</th>
+                        <th class="py-2" scope="col" role="columnheader">Acción</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                     @for (item of menuProductData | slice: (currentPage-1) * pageSize : currentPage * pageSize; track
                     $index) {
-                    <tr>
+                    <tr role="row">
                         <!-- <td>
                             <a href="assets/images/food-icon/pic12.png">
                                 <img [src]="item.image" alt="" class="avatar-lg">
                             </a>
                         </td> -->
-                        <td>
+                        <td role="cell" data-label="Producto" class="table-cell-wide">
                             <div class="d-flex align-items-center gap-1">
 
                                 <div>
@@ -50,13 +50,13 @@
                                 </div>
                             </div>
                         </td>
-                        <td>{{item.description ? item.description : 'Sin descripción'}} </td>
+                        <td role="cell" data-label="Descripción" class="table-cell-wide">{{item.description || 'Sin descripción'}}</td>
                         <!-- <td>{{item.ingredients}}</td> -->
-                        <td><strong>${{item.price | number:'1.2-2'}}</strong></td>
+                        <td role="cell" data-label="Precio"><strong>${{item.price | number:'1.2-2'}}</strong></td>
                         <!-- <td>
               <p class="mb-0"><i class="ri-star-fill text-warning me-1 fs-16"></i>{{item.rating}}</p>
             </td> -->
-                        <td>{{item.category}}</td>
+                        <td role="cell" data-label="Categoría">{{item.category}}</td>
                         <!-- <td>
             <div class="avatar-sm">
               <span class="avatar-title rounded-2 fw-semibold border "
@@ -65,17 +65,18 @@
               </span>
             </div>
           </td> -->
-                        <td>
-                            <div class="d-flex gap-3">
-                                <a href="javascript:void(0);" class="text-muted"
-                                    (click)="openModal(viewModal, { centered: true }, item)"><i
-                                        class="ri-eye-line align-middle fs-20"></i></a>
-                                <div style="cursor: pointer;" routerLink="../edit/{{item.productId}}" class="link-dark">
-                                    <i class="ri-edit-line align-middle fs-20"></i>
-                                </div>
-                                <div style="cursor: pointer;" class="link-danger"
-                                    (click)="deleteProduct(item.productId)"><i
-                                        class="ri-delete-bin-5-line align-middle fs-20"></i></div>
+                        <td role="cell" data-label="Acciones" class="table-cell-wide">
+                            <div class="table-actions">
+                                <button type="button" class="btn btn-sm btn-outline-secondary" aria-label="Ver producto"
+                                    (click)="openModal(viewModal, { centered: true }, item)">
+                                    <i class="ri-eye-line align-middle" aria-hidden="true"></i>
+                                </button>
+                                <a [routerLink]="['../edit', item.productId]" class="btn btn-sm btn-outline-primary"
+                                    aria-label="Editar producto"><i class="ri-edit-line align-middle" aria-hidden="true"></i></a>
+                                <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Eliminar producto"
+                                    (click)="deleteProduct(item.productId)">
+                                    <i class="ri-delete-bin-5-line align-middle" aria-hidden="true"></i>
+                                </button>
                             </div>
                         </td>
                     </tr>
@@ -97,22 +98,18 @@
 
 <ng-template #viewModal let-modal class="modal fade" id="viewModal" tabindex="-1" aria-labelledby="viewModalLabel"
     aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="viewModalLabel">Detalles del Producto</h5>
-                <button type="button" class="btn-close" (click)="modal.dismiss('Cross click')"></button>
-            </div>
-            <div class="modal-body">
-                <p><strong>Nombre:</strong> {{ selectedItem?.name }}</p>
-                <p><strong>Descripción:</strong> {{ selectedItem?.description ? selectedItem.description : 'Sin
-                    descripción' }}</p>
-                <p><strong>Precio:</strong> ${{ selectedItem?.price | number:'1.2-2' }}</p>
-                <p><strong>Categoría:</strong> {{ selectedItem?.category }}</p>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" (click)="modal.close('Close click')">Cerrar</button>
-            </div>
-        </div>
+    <div class="modal-header">
+        <h5 class="modal-title" id="viewModalLabel">Detalles del Producto</h5>
+        <button type="button" class="btn-close" (click)="modal.dismiss('Cross click')"></button>
+    </div>
+    <div class="modal-body">
+        <p><strong>Nombre:</strong> {{ selectedItem?.name }}</p>
+        <p><strong>Descripción:</strong> {{ selectedItem?.description ? selectedItem.description : 'Sin
+            descripción' }}</p>
+        <p><strong>Precio:</strong> ${{ selectedItem?.price | number:'1.2-2' }}</p>
+        <p><strong>Categoría:</strong> {{ selectedItem?.category }}</p>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="modal.close('Close click')">Cerrar</button>
     </div>
 </ng-template>

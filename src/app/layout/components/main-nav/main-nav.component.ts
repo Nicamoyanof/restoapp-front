@@ -1,4 +1,5 @@
-import { AfterViewInit, Component, inject } from '@angular/core';
+import { AfterViewInit, Component, DestroyRef, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SimplebarAngularModule } from 'simplebar-angular';
 import { CommonModule } from '@angular/common';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
@@ -7,6 +8,7 @@ import { MENU, MenuItemType } from '../../../common/menu-meta';
 import { NgbCollapse, NgbCollapseModule } from '@ng-bootstrap/ng-bootstrap';
 import { findAllParent, findMenuItem } from '../../../common/utils';
 import { LogoBoxComponent } from '../../../components/logo-box/logo-box.component';
+import { WebAccessService } from '@/app/services/web-access.service';
 
 @Component({
   selector: 'app-main-nav',
@@ -21,6 +23,8 @@ import { LogoBoxComponent } from '../../../components/logo-box/logo-box.componen
   styles: ``,
 })
 export class MainNavComponent implements AfterViewInit {
+  private readonly webAccess = inject(WebAccessService);
+  private readonly destroyRef = inject(DestroyRef);
   menuItems: MenuItemType[] = [];
   activeMenuItems: string[] = [];
 
@@ -47,7 +51,14 @@ export class MainNavComponent implements AfterViewInit {
   }
 
   initMenu(): void {
-    this.menuItems = MENU;
+    this.webAccess.canView$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(canView => {
+      this.menuItems = canView ? [...MENU, {
+        key: 'access-history',
+        label: 'Historial de accesos',
+        icon: 'ri-shield-user-line',
+        link: '/historial-de-accesos',
+      }] : MENU;
+    });
   }
 
   ngAfterViewInit() {

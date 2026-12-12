@@ -1,261 +1,188 @@
-import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
-import { OrdersStatusComponent } from './components/orders-status/orders-status.component';
-import { OrdersSummaryComponent } from './components/orders-summary/orders-summary.component';
+import { AsyncPipe } from '@angular/common';
+import { Component, DestroyRef, OnDestroy, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { catchError, finalize, forkJoin, map, Observable, of, timeout } from 'rxjs';
+import { KitchenService } from '@/app/services/kitchen.service';
 import { OrdersService } from '@/app/services/orders.service';
 import { ProductService } from '@/app/services/product.service';
 import { RestaurantTablesService } from '@/app/services/restaurant-tables.service';
-import { filter, forkJoin, Subscription } from 'rxjs';
-import { DropzoneModule } from 'ngx-dropzone-wrapper';
 import { WebSocketService } from '@/app/services/web-socket.service';
-import { AuthService } from '@auth0/auth0-angular';
-import { KitchenService } from '@/app/services/kitchen.service';
+import { KitchenBoardComponent } from './components/kitchen-board/kitchen-board.component';
+import { OrdersStatusComponent } from './components/orders-status/orders-status.component';
+import { OrdersSummaryComponent } from './components/orders-summary/orders-summary.component';
+import { KitchenItem, KitchenStatus, KitchenStatusChange } from './kitchen.types';
+
+interface ActiveOrder {
+  id: number;
+  tableId: number | null;
+  items: ActiveItem[];
+}
+
+interface ActiveItem {
+  id: number;
+  productId: number;
+  kitchenId?: number | null;
+  tsCreated: number;
+  quantity: number;
+  notes?: string | null;
+  isCanceled: boolean;
+  status: number;
+}
 
 @Component({
   selector: 'app-orders',
-  imports: [OrdersStatusComponent, OrdersSummaryComponent, DropzoneModule],
+  imports: [AsyncPipe, RouterLink, KitchenBoardComponent, OrdersStatusComponent, OrdersSummaryComponent],
+  providers: [WebSocketService],
   templateUrl: './orders.component.html',
-  styles: ``,
+  styleUrl: './orders.component.scss',
 })
 export class OrdersComponent implements OnInit, OnDestroy {
-  orders: any;
-  products: any;
-  tables: any[] = [];
-  auxOrders: any;
-  orderStatusData = [
-    {
-      id: 1,
-      icon: 'assets/images/food-icon/i-2.png',
-      count: 0,
-      title: 'Total de Pedidos',
-    },
-    {
-      id: 2,
-      icon: 'assets/images/food-icon/i-4.png',
-      count: 0,
-      title: 'En Preparación',
-    },
-    {
-      id: 3,
-      icon: 'assets/images/food-icon/i-8.png',
-      count: 0,
-      title: 'Pendientes',
-    },
-    {
-      id: 4,
-      icon: 'assets/images/food-icon/i-9.png',
-      count: 0,
-      title: 'Pedido Entregado',
-    },
-  ];
-  allKitchen: any[] = [];
-  private wsSubscription?: Subscription;
-  private lastStatusIds: number[] = [];
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly ordersService = inject(OrdersService);
+  private readonly productService = inject(ProductService);
+  private readonly tableService = inject(RestaurantTablesService);
+  private readonly kitchenService = inject(KitchenService);
+  private readonly socket = inject(WebSocketService);
 
-  constructor(
-    private ordersService: OrdersService,
-    private productService: ProductService,
-    private tableService: RestaurantTablesService,
-    private wsService: WebSocketService,
-    private auth: AuthService,
-    private kitchenService: KitchenService,
-    private cdr: ChangeDetectorRef,
-  ) {}
+  readonly version = inject(ActivatedRoute).snapshot.data['kitchenVersion'] === 2 ? 2 : 1;
+  readonly connected$ = this.socket.connected$;
+  readonly orderStatusData = [
+    { id: 1, icon: 'assets/images/food-icon/i-2.png', count: 0, title: 'Total de ítems' },
+    { id: 2, icon: 'assets/images/food-icon/i-4.png', count: 0, title: 'En preparación' },
+    { id: 3, icon: 'assets/images/food-icon/i-8.png', count: 0, title: 'Pendientes' },
+    { id: 4, icon: 'assets/images/food-icon/i-9.png', count: 0, title: 'Entregados' },
+  ];
+  private readonly statusByFilter = new Map<number, KitchenStatus>([[2, 1], [3, 0], [4, 2]]);
+  private products = new Map<number, string>();
+  private tables = new Map<number, number>();
+  private kitchens = new Map<number, { name: string; alertTime: number }>();
+  private activeOrders: ActiveOrder[] = [];
+  private selectedFilters: number[] = [];
+  private latestSnapshot = 0;
+
+  items: KitchenItem[] = [];
+  visibleItems: KitchenItem[] = [];
+  pendingKeys = new Set<string>();
+  loading = true;
+  loadError = '';
+  actionMessage = '';
 
   ngOnInit(): void {
-    forkJoin({
-      products: this.productService.getProducts(),
-      tables: this.tableService.getTables(),
-      kitchen: this.kitchenService.getKitchens(),
-    }).subscribe(({ products, tables, kitchen }) => {
-      this.products = products;
-      this.tables = tables as any[];
-      this.allKitchen = kitchen as any[];
-      setTimeout(() => {
-        this.connect();
-      }, 2000);
+    this.socket.messages.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(message => {
+      if (message.type !== 1 || !Array.isArray(message.body)) return;
+      this.latestSnapshot++;
+      this.activeOrders = message.body;
+      this.loadError = '';
+      this.rebuildItems();
     });
+    this.load();
+  }
+
+  load(): void {
+    this.loading = true;
+    this.loadError = '';
+    const initialSnapshot = this.latestSnapshot;
+
+    forkJoin({
+      orders: this.readList<ActiveOrder>(this.ordersService.getOrdersActives()),
+      products: this.readList<{ productId: number; name: string }>(this.productService.getProducts()),
+      tables: this.readList<{ id: number; number: number }>(this.tableService.getTables()),
+      kitchens: this.readList<{ kitchenId: number; name: string; alertTime: number }>(this.kitchenService.getKitchens()),
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(({ orders, products, tables, kitchens }) => {
+      if (products) this.products = new Map(products.map(product => [product.productId, product.name]));
+      if (tables) this.tables = new Map(tables.map(table => [table.id, table.number]));
+      if (kitchens) this.kitchens = new Map(kitchens.map(kitchen => [kitchen.kitchenId, kitchen]));
+      if (orders && initialSnapshot === this.latestSnapshot) this.activeOrders = orders;
+      if (!orders && !this.latestSnapshot && !this.activeOrders.length) {
+        this.loadError = 'No pudimos cargar los pedidos de cocina.';
+      }
+      this.rebuildItems();
+      this.loading = false;
+      void this.socket.connect();
+    });
+  }
+
+  onStatusChange(filters: number[]): void {
+    this.selectedFilters = [...filters];
+    this.applyStatusFilter();
+  }
+
+  onChangeStatus({ order, item, newStatus }: KitchenStatusChange): void {
+    const key = `${order}-${item}`;
+    const current = this.items.find(row => row.key === key);
+    if (!current || current.status + 1 !== newStatus || this.pendingKeys.has(key)) return;
+
+    this.pendingKeys = new Set([...this.pendingKeys, key]);
+    this.actionMessage = '';
+    const operation = newStatus === 1
+      ? this.ordersService.markPreparingItemFromOrder(order, item)
+      : this.ordersService.markReadyItemFromOrder(order, item);
+
+    operation.pipe(takeUntilDestroyed(this.destroyRef), finalize(() => {
+      this.pendingKeys = new Set([...this.pendingKeys].filter(pending => pending !== key));
+    })).subscribe({
+      next: response => {
+        if (response && 'offlineQueued' in response) {
+          this.actionMessage = 'Cambio pendiente de envío. Se enviará al volver la conexión.';
+          return;
+        }
+        const row = this.activeOrders.find(active => active.id === order)?.items.find(detail => detail.id === item);
+        if (row && row.status < newStatus) {
+          row.status = newStatus;
+          this.rebuildItems();
+        }
+      },
+      error: () => {
+        this.actionMessage = 'No se pudo cambiar el estado del ítem. Volvé a intentar.';
+      },
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.socket.close();
   }
 
   private applyStatusFilter(): void {
-    if (!this.auxOrders) {
-      this.orders = [];
-      return;
-    }
-    if (this.lastStatusIds.length === 0) {
-      this.orders = [...this.auxOrders];
-      return;
-    }
-    this.orders = [];
-    this.lastStatusIds.forEach((element: number) => {
-      switch (element) {
-        case 2:
-          this.orders.push(
-            ...this.auxOrders.filter((o: { status: number }) => o.status === 1),
-          );
-          break;
-        case 3:
-          this.orders.push(
-            ...this.auxOrders.filter((o: { status: number }) => o.status === 0),
-          );
-          break;
-        case 4:
-          this.orders.push(
-            ...this.auxOrders.filter((o: { status: number }) => o.status === 2),
-          );
-          break;
-        default:
-          this.orders = [...this.auxOrders];
-          break;
-      }
-    });
+    const statuses = new Set(this.selectedFilters.map(id => this.statusByFilter.get(id)));
+    this.visibleItems = statuses.size ? this.items.filter(item => statuses.has(item.status)) : this.items;
   }
 
-  calcLengthByStatus() {
-    if (!this.auxOrders?.length) {
-      this.orderStatusData.forEach((s) => (s.count = 0));
-      return;
+  private rebuildItems(): void {
+    this.items = this.activeOrders.flatMap(order =>
+      (order.items ?? [])
+        .filter(item => !item.isCanceled && item.status >= 0 && item.status <= 2)
+        .map(item => {
+          const kitchen = this.kitchens.get(item.kitchenId ?? 0);
+          return {
+            key: `${order.id}-${item.id}`,
+            itemId: item.id,
+            orderId: order.id,
+            tableNumber: this.tables.get(order.tableId ?? 0) ?? null,
+            kitchenId: item.kitchenId ?? null,
+            kitchenName: kitchen?.name ?? null,
+            product: this.products.get(item.productId) ?? `Producto #${item.productId}`,
+            quantity: item.quantity,
+            notes: item.notes,
+            tsCreated: item.tsCreated,
+            status: item.status as KitchenStatus,
+            alertTime: kitchen?.alertTime ?? 0,
+          };
+        }),
+    ).sort((a, b) => Number(a.status === 2) - Number(b.status === 2) || a.tsCreated - b.tsCreated);
+
+    for (const status of this.orderStatusData) {
+      const itemStatus = this.statusByFilter.get(status.id);
+      status.count = itemStatus === undefined ? this.items.length : this.items.filter(item => item.status === itemStatus).length;
     }
-    const totalOrders = this.auxOrders.length;
-    const preparingOrders = [...this.auxOrders].filter(
-      (o: { status: number }) => o.status === 1,
-    ).length;
-    const pendingOrders = [...this.auxOrders].filter(
-      (o: { status: number }) => o.status === 0,
-    ).length;
-    const deliveredOrders = [...this.auxOrders].filter(
-      (o: { status: number }) => o.status === 2,
-    ).length;
-
-    this.orderStatusData = this.orderStatusData.map((status) => {
-      switch (status.id) {
-        case 1:
-          status.count = totalOrders;
-          break;
-        case 2:
-          status.count = preparingOrders;
-          break;
-        case 3:
-          status.count = pendingOrders;
-          break;
-        case 4:
-          status.count = deliveredOrders;
-          break;
-      }
-      return status;
-    });
+    this.applyStatusFilter();
   }
 
-  onChangeStatus(event: { order: any; item: any; newStatus: number }) {
-    const { order, item, newStatus } = event;
-    if (newStatus === 1) {
-      this.ordersService
-        .markPreparingItemFromOrder(order, item)
-        .subscribe(() => {});
-    } else if (newStatus === 2) {
-      this.ordersService
-        .markReadyItemFromOrder(order, item)
-        .subscribe(() => {});
-    } else if (newStatus === 3) {
-      this.ordersService.cancelOrder(order).subscribe(() => {
-        item.status = newStatus;
-      });
-    }
-  }
-
-  onRefreshOrder() {}
-
-  onStatusChange(statusIds: number[]) {
-    this.lastStatusIds = statusIds;
-    if (statusIds.length === 0) {
-      this.orders = this.auxOrders ? [...this.auxOrders] : [];
-      return;
-    }
-    this.orders = [];
-    statusIds.forEach((element: number) => {
-      switch (element) {
-        case 2:
-          this.orders.push(
-            ...(this.auxOrders || []).filter(
-              (o: { status: number }) => o.status === 1,
-            ),
-          );
-          break;
-        case 3:
-          this.orders.push(
-            ...(this.auxOrders || []).filter(
-              (o: { status: number }) => o.status === 0,
-            ),
-          );
-          break;
-        case 4:
-          this.orders.push(
-            ...(this.auxOrders || []).filter(
-              (o: { status: number }) => o.status === 2,
-            ),
-          );
-          break;
-        default:
-          this.orders = this.auxOrders ? [...this.auxOrders] : [];
-          break;
-      }
-    });
-  }
-
-  connect() {
-    this.wsSubscription?.unsubscribe();
-    if (this.wsService.isConnected) {
-      this.wsService.sendMessage({ type: 0, content: 'Hola WS' });
-    }
-    this.wsService.connect();
-    this.wsSubscription = this.wsService.messages
-      .pipe(filter((msg) => msg !== null))
-      .subscribe((msg) => {
-        switch (msg.type) {
-          case 1:
-            this.auxOrders = msg.body.flatMap(
-              (o: { items: any[]; tableId: any; id: any }) =>
-                (o.items ?? []).map((it: any) => ({
-                  key: `${o.id}-${it.id}`,
-                  itemId: it.id,
-                  orderId: o.id,
-                  tableNumber:
-                    this.tables.find((t) => t.id === o.tableId)?.number ?? null,
-                  tsCreated: it.tsCreated,
-                  product: this.products.find(
-                    (p: { productId: any }) => p.productId === it.productId,
-                  )?.name,
-                  quantity: it.quantity,
-                  unitPrice: it.unitPrice,
-                  subtotal: it.subtotal,
-                  notes: it.notes,
-                  isCanceled: it.isCanceled,
-                  status: it.status,
-                  alertTime: this.allKitchen.find(
-                    (k) => k.kitchenId === it.kitchenId,
-                  )?.alertTime,
-                })),
-            );
-            this.auxOrders.sort((a: any, b: any) => {
-              if (a.status !== b.status) {
-                if (a.status === 2 || a.status === 3) return 1;
-                if (b.status === 2 || b.status === 3) return -1;
-              }
-              return 0;
-            });
-            this.applyStatusFilter();
-            this.calcLengthByStatus();
-            this.cdr.detectChanges();
-            break;
-        }
-      });
-  }
-
-  send() {
-    this.wsService.sendMessage({ type: 'ping', content: 'Hola WS' });
-  }
-
-  ngOnDestroy() {
-    this.wsSubscription?.unsubscribe();
-    this.wsService.close();
+  private readList<T>(request: Observable<unknown>): Observable<T[] | null> {
+    return request.pipe(
+      timeout(15000),
+      map(response => Array.isArray(response) ? response as T[] : null),
+      catchError(() => of(null)),
+    );
   }
 }

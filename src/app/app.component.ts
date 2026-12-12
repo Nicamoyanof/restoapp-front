@@ -27,6 +27,7 @@ import { ClientService } from './services/client.service';
 import { SelectFormInputDirective } from '@core/directives/select-form-input.directive';
 import { SpinnerService } from './services/spinner.service';
 import { OfflineQueueService } from './services/offline-queue.service';
+import { WebAccessService } from './services/web-access.service';
 import { debounceTime, filter, fromEvent, take } from 'rxjs';
 
 @Component({
@@ -43,6 +44,7 @@ export class AppComponent implements OnChanges {
   title = 'Mesero Online';
   private titleService = inject(TitleService);
   private auth = inject(AuthService);
+  private webAccess = inject(WebAccessService);
   progressRef!: NgProgressRef;
   @ViewChild(NgProgressComponent) progressBar!: NgProgressComponent;
   isLoading = false;
@@ -76,6 +78,7 @@ export class AppComponent implements OnChanges {
 
   async ngOnInit() {
     this.titleService.init();
+    this.webAccess.canView$.subscribe();
 
     this.auth.isAuthenticated$
       .pipe(filter((isAuthenticated) => isAuthenticated), take(1))

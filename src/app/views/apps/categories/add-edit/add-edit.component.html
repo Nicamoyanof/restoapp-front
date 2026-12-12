@@ -25,14 +25,15 @@
     </div>
     <div class="p-3 mb-3 rounded">
       <div class="row justify-content-end g-2">
-        <div class="col-lg-3">
-          <div class="btn btn-outline-secondary w-100"><i class="ri-close-circle-lineri-save-line"
-              [routerLink]="['/categories/listing']"></i> Cancelar</div>
+        <div class="col-12 col-sm-auto">
+          <a class="btn btn-outline-secondary w-100" routerLink="/categories/listing">
+            <i class="ri-close-circle-line" aria-hidden="true"></i> Cancelar
+          </a>
         </div>
-        <div class="col-lg-4" (click)="save()">
-          <div class="btn btn-primary w-100" [ngClass]="formGroup.invalid ? 'btn-invalid' : ''"><i
-              class="ri-save-line"></i>
-            Guardar Cambios</div>
+        <div class="col-12 col-sm-auto">
+          <button type="button" class="btn btn-primary w-100" [disabled]="formGroup.invalid" (click)="save()">
+            <i class="ri-save-line" aria-hidden="true"></i> Guardar Cambios
+          </button>
         </div>
       </div>
     </div>

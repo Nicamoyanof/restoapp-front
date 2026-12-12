@@ -4,18 +4,16 @@ import {
   Component,
   EventEmitter,
   Input,
-  OnChanges,
   Output,
 } from '@angular/core';
-import { ordersData } from '../../data';
 import { CommonModule } from '@angular/common';
 import {
   NgbDropdownModule,
   NgbModal,
   NgbPaginationModule,
-  NgbTooltip,
 } from '@ng-bootstrap/ng-bootstrap';
 import { TimeAgoPipe } from '@/app/pipes/time-ago.pipe';
+import { KitchenItem, KitchenStatusChange } from '../../kitchen.types';
 
 @Component({
   selector: 'app-orders-summary',
@@ -23,7 +21,6 @@ import { TimeAgoPipe } from '@/app/pipes/time-ago.pipe';
     CommonModule,
     NgbDropdownModule,
     NgbPaginationModule,
-    NgbTooltip,
     TimeAgoPipe,
   ],
   templateUrl: './orders-summary.component.html',
@@ -42,9 +39,10 @@ import { TimeAgoPipe } from '@/app/pipes/time-ago.pipe';
     }
   `,
 })
-export class OrdersSummaryComponent implements OnChanges, AfterViewInit {
+export class OrdersSummaryComponent implements AfterViewInit {
   number!: number;
-  @Input() ordersData: any[] = [];
+  @Input() ordersData: KitchenItem[] = [];
+  @Input() pendingKeys = new Set<string>();
   totalItems = 3;
   pageSize = 1;
   currentPage = 1;
@@ -55,13 +53,10 @@ export class OrdersSummaryComponent implements OnChanges, AfterViewInit {
 
   maxSize = 3;
   orderSelected: any = null;
-  @Output() changeStatus = new EventEmitter<any>();
+  @Output() changeStatus = new EventEmitter<KitchenStatusChange>();
 
   constructor(private modalService: NgbModal, private cdr: ChangeDetectorRef) {}
 
-  ngOnChanges(changes: any): void {
-    console.log('Cambios detectados en ordersData:', changes);
-  }
   getBadgeClasses(status: number): string[] {
     switch (status) {
       case 0:
@@ -95,7 +90,7 @@ export class OrdersSummaryComponent implements OnChanges, AfterViewInit {
         return status.toString();
     }
   }
-  updateOrderStatus(order: any, item: any, newStatus: number) {
+  updateOrderStatus(order: number, item: number, newStatus: 1 | 2) {
     this.changeStatus.emit({ order, item, newStatus });
   }
 
