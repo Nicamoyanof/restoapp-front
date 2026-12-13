@@ -2,7 +2,7 @@
   <header class="summary-header">
     <div>
       <p class="restaurant-name">{{ restaurantName || 'Mesero Online' }}</p>
-      <h1>Resumen del día</h1>
+      <h1>{{ periodMode === 'day' ? 'Resumen del día' : 'Resumen del mes' }}</h1>
       <p class="text-body-secondary mb-0">{{ reportDate }} · Hora argentina</p>
     </div>
     <button type="button" class="btn btn-outline-primary refresh-button" (click)="load()" [disabled]="loading">
@@ -10,20 +10,63 @@
     </button>
   </header>
 
+  <div class="summary-filters report-panel">
+    <div class="period-field">
+      <span id="period-label" class="form-label">Período</span>
+      <div class="btn-group" role="group" aria-labelledby="period-label">
+        <button type="button" class="btn" [class.btn-primary]="periodMode === 'day'"
+          [class.btn-outline-primary]="periodMode !== 'day'" [attr.aria-pressed]="periodMode === 'day'"
+          (click)="selectPeriod('day')">Día</button>
+        <button type="button" class="btn" [class.btn-primary]="periodMode === 'month'"
+          [class.btn-outline-primary]="periodMode !== 'month'" [attr.aria-pressed]="periodMode === 'month'"
+          (click)="selectPeriod('month')">Mes</button>
+      </div>
+    </div>
+
+    @if (periodMode === 'day') {
+      <div class="period-field date-field">
+        <label class="form-label" for="summary-date">Fecha</label>
+        <input #dateInput id="summary-date" class="form-control" type="date" required
+          [max]="today" [value]="selectedDate" (change)="selectDate(dateInput)">
+      </div>
+    } @else {
+      <div class="month-fields">
+        <div class="period-field">
+          <label class="form-label" for="summary-month">Mes</label>
+          <select id="summary-month" class="form-select" [ngModel]="selectedMonth"
+            (ngModelChange)="selectMonth($event, selectedYear)">
+            @for (month of months; track month.value) {
+              <option [value]="month.value" [disabled]="isFutureMonth(month.value)">{{ month.name }}</option>
+            }
+          </select>
+        </div>
+        <div class="period-field">
+          <label class="form-label" for="summary-year">Año</label>
+          <select id="summary-year" class="form-select" [ngModel]="selectedYear"
+            (ngModelChange)="selectMonth(selectedMonth, $event)">
+            @for (year of years; track year) {
+              <option [value]="year">{{ year }}</option>
+            }
+          </select>
+        </div>
+      </div>
+    }
+  </div>
+
   @if (loading) {
     <p class="report-panel mb-0" role="status">Cargando el resumen…</p>
   } @else {
     @if (orders; as sales) {
-      <section class="metric-grid" aria-label="Ventas del día">
+      <section class="metric-grid" aria-label="Ventas del período">
         <article class="report-panel main-metric">
           <h2>Ventas cobradas</h2>
           <p class="metric-value">{{ sales.salesCents / 100 | currency:'ARS':'symbol-narrow' }}</p>
-          <p>Pedidos cerrados hoy, con descuentos aplicados</p>
+          <p>Pedidos cerrados, con descuentos aplicados</p>
         </article>
         <article class="report-panel">
           <h2>Pedidos cobrados</h2>
           <p class="metric-value">{{ sales.closedOrders | number }}</p>
-          <p>{{ sales.newOrders | number }} iniciados hoy · {{ sales.cancelledOrders | number }} cancelados hoy</p>
+          <p>{{ sales.newOrders | number }} iniciados · {{ sales.cancelledOrders | number }} cancelados</p>
         </article>
         <article class="report-panel">
           <h2>Ticket promedio</h2>
@@ -34,27 +77,27 @@
         <article class="report-panel">
           <h2>Propinas</h2>
           <p class="metric-value">{{ sales.tipCents / 100 | currency:'ARS':'symbol-narrow' }}</p>
-          <p>Registradas en pedidos cerrados hoy</p>
+          <p>Registradas en pedidos cerrados</p>
         </article>
       </section>
 
       <div class="section-grid">
-        <section class="report-panel sales-by-hour" aria-labelledby="sales-by-hour-heading">
-          <h2 id="sales-by-hour-heading">Ventas por hora</h2>
-          @if (sales.hours.length) {
-            <ul class="hour-list">
-              @for (hour of sales.hours; track hour.hour) {
+        <section class="report-panel" aria-labelledby="sales-timeline-heading">
+          <h2 id="sales-timeline-heading">{{ periodMode === 'day' ? 'Ventas por hora' : 'Ventas por día' }}</h2>
+          @if (sales.salesTimeline.length) {
+            <ul class="sales-timeline">
+              @for (slot of sales.salesTimeline; track slot.key) {
                 <li>
-                  <span>{{ hour.hour }}:00</span>
-                  <span class="hour-track" aria-hidden="true">
-                    <span [style.width.%]="peakCents > 0 ? hour.cents / peakCents * 100 : 0"></span>
+                  <span>{{ slot.label }}</span>
+                  <span class="sales-track" aria-hidden="true">
+                    <span [style.width.%]="peakCents > 0 ? slot.cents / peakCents * 100 : 0"></span>
                   </span>
-                  <strong>{{ hour.cents / 100 | currency:'ARS':'symbol-narrow' }}</strong>
+                  <strong>{{ slot.cents / 100 | currency:'ARS':'symbol-narrow' }}</strong>
                 </li>
               }
             </ul>
           } @else {
-            <p class="empty-message">Todavía no hay pedidos cobrados hoy.</p>
+            <p class="empty-message">No hay pedidos cobrados en este período.</p>
           }
         </section>
 
@@ -74,7 +117,7 @@
             </ul>
             <p class="panel-footnote">Descuentos aplicados: {{ sales.discountCents / 100 | currency:'ARS':'symbol-narrow' }}</p>
           } @else {
-            <p class="empty-message">Todavía no hay pagos registrados hoy.</p>
+            <p class="empty-message">No hay pagos registrados en este período.</p>
           }
         </section>
       </div>
@@ -96,7 +139,7 @@
               }
             </ol>
           } @else {
-            <p class="empty-message">Todavía no hay productos vendidos en pedidos cerrados hoy.</p>
+            <p class="empty-message">No hay productos vendidos en este período.</p>
           }
         </section>
       }
@@ -127,12 +170,12 @@
         @if (purchases; as stock) {
           @if (stock.count) {
             <p class="metric-value">{{ stock.cents / 100 | currency:'ARS':'symbol-narrow' }}</p>
-            <p>{{ stock.count | number }} {{ stock.count === 1 ? 'compra registrada hoy' : 'compras registradas hoy' }}.</p>
+            <p>{{ stock.count | number }} {{ stock.count === 1 ? 'compra registrada' : 'compras registradas' }}.</p>
             <p class="panel-footnote">Importe estimado a partir del costo unitario registrado.
               @if (stock.unpriced) { Compras sin costo informado: {{ stock.unpriced | number }}. }
             </p>
           } @else {
-            <p class="empty-message">Todavía no hay compras de stock registradas hoy.</p>
+            <p class="empty-message">No hay compras de stock registradas en este período.</p>
           }
         } @else {
           <p class="empty-message">No pudimos cargar las compras de stock.</p>

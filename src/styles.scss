@@ -20,7 +20,7 @@ canvas {
   align-items: center;
   justify-content: flex-start;
   gap: 10px;
-  color: var(--bs-body-color);
+  color: var(--bs-topbar-brand-color, var(--bs-body-color));
   text-decoration: none;
   vertical-align: middle;
 }
@@ -35,7 +35,7 @@ canvas {
 
 .mesero-brand-name {
   font-size: 17px;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1;
   text-transform: none;
@@ -199,7 +199,7 @@ canvas {
 }
 
 @media (max-width: 1475px) {
-  html:not([data-menu-size="hidden"]) .topbar .logo-box .mesero-brand-name {
+  html:not([data-menu-size="hidden"]) .topbar:not(.mesero-topbar) .logo-box .mesero-brand-name {
     display: none;
   }
 }

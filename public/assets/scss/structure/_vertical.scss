@@ -351,7 +351,7 @@ html[data-menu-size="sm-hover"] {
 
 // Small Hover Active
 html[data-menu-size="sm-hover-active"] {
-  .topbar {
+  .topbar:not(.mesero-topbar) {
     padding-left: $main-nav-width;
   }
 

@@ -82,6 +82,7 @@ html[data-bs-theme="dark"][data-menu-color="light"] {
 html[data-topbar-color="light"] {
     --#{$prefix}topbar-bg:                                 #{$white};
     --#{$prefix}topbar-item-color:                         #707793;
+    --#{$prefix}topbar-brand-color:                        #313b5e;
     --#{$prefix}topbar-search-bg:                          transparent;
 }
 
@@ -90,6 +91,7 @@ html[data-topbar-color="light"] {
 html[data-topbar-color="dark"] {
     --#{$prefix}topbar-bg:                                 #663ffa;
     --#{$prefix}topbar-item-color:                         #e9ebf0;
+    --#{$prefix}topbar-brand-color:                        #fff;
     --#{$prefix}topbar-search-bg:                          transparent;
 }
 
@@ -99,5 +101,6 @@ html[data-bs-theme="dark"][data-topbar-color="dark"],
 html[data-bs-theme="dark"][data-topbar-color="light"] {
     --#{$prefix}topbar-bg:                                 #282f36;
     --#{$prefix}topbar-item-color:                         #afb9cf;
+    --#{$prefix}topbar-brand-color:                        #fff;
     --#{$prefix}topbar-search-bg:                          #303943;
 }

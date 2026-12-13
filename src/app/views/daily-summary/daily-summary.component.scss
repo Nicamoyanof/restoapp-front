@@ -31,6 +31,37 @@
   margin-bottom: 0.3rem;
 }
 
+.summary-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.85rem 1.25rem;
+}
+
+.period-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.period-field .form-label {
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+}
+
+.period-field .btn,
+.period-field .form-select,
+.period-field .form-control {
+  min-height: 44px;
+}
+
+.month-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr);
+  gap: 0.75rem;
+  min-width: 0;
+}
+
 .metric-grid,
 .section-grid {
   display: grid;
@@ -89,7 +120,7 @@
   color: var(--bs-secondary-color);
 }
 
-.hour-list,
+.sales-timeline,
 .report-list,
 .status-grid {
   display: grid;
@@ -97,13 +128,13 @@
   margin: 0;
 }
 
-.hour-list,
+.sales-timeline,
 .report-list {
   list-style: none;
   padding: 0;
 }
 
-.hour-list li,
+.sales-timeline li,
 .report-list li,
 .status-grid div {
   display: grid;
@@ -112,20 +143,20 @@
   gap: 0.5rem;
 }
 
-.hour-list li {
+.sales-timeline li {
   grid-template-columns: auto minmax(0, 1fr) auto;
   font-variant-numeric: tabular-nums;
 }
 
-.hour-track,
-.hour-track span {
+.sales-track,
+.sales-track span {
   display: block;
   height: 0.5rem;
   border-radius: 2rem;
 }
 
-.hour-track { background: var(--bs-primary-bg-subtle); }
-.hour-track span { background: var(--bs-primary); }
+.sales-track { background: var(--bs-primary-bg-subtle); }
+.sales-track span { background: var(--bs-primary); }
 
 .report-list li,
 .status-grid div {
@@ -143,6 +174,10 @@
   .metric-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .section-grid { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
   .operations-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 479px) {
+  .summary-filters > * { width: 100%; }
 }
 
 @media (max-width: 359px) {

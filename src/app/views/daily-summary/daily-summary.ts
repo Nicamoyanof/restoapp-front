@@ -3,11 +3,11 @@ import { getOrderPaymentAmounts } from '@common/order-payment';
 
 export const reportTimeZone = 'America/Argentina/Buenos_Aires';
 
-const calendarDay = new Intl.DateTimeFormat('es-AR', {
+const calendarDay = new Intl.DateTimeFormat('en-CA', {
   timeZone: reportTimeZone,
   year: 'numeric',
-  month: 'numeric',
-  day: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
 });
 const clockHour = new Intl.DateTimeFormat('es-AR', {
   timeZone: reportTimeZone,
@@ -56,8 +56,18 @@ export interface SummaryTable {
   status: number;
 }
 
-function belongsToDay(timestamp: number | null, now: number, day: string): boolean {
-  return timestamp !== null && timestamp > 0 && timestamp <= now && calendarDay.format(timestamp) === day;
+export type SummaryPeriod = { mode: 'day' | 'month'; value: string };
+
+export function reportDateKey(timestamp: number): string {
+  const parts = calendarDay.formatToParts(timestamp);
+  const year = parts.find(part => part.type === 'year')?.value;
+  const month = parts.find(part => part.type === 'month')?.value;
+  const day = parts.find(part => part.type === 'day')?.value;
+  return `${year}-${month}-${day}`;
+}
+
+function dateKeyBefore(timestamp: number | null, now: number): string {
+  return typeof timestamp === 'number' && timestamp > 0 && timestamp <= now ? reportDateKey(timestamp) : '';
 }
 
 function toCents(amount: number): number {
@@ -68,13 +78,13 @@ export function summarizeOrders(
   orders: SummaryOrder[],
   paymentMethods: SummaryPaymentMethod[],
   products: SummaryProduct[],
+  period: SummaryPeriod,
   now: number,
 ) {
-  const day = calendarDay.format(now);
   const paymentNames = new Map(paymentMethods.map(method => [method.paymentMethodId, method.name]));
   const productNames = new Map(products.map(product => [product.productId, product.name]));
   const payments = new Map<number, { id: number; name: string; orders: number; cents: number }>();
-  const hours = new Map<string, { hour: string; orders: number; cents: number }>();
+  const salesTimeline = new Map<string, number>();
   const soldProducts = new Map<number, { id: number; name: string; quantity: number }>();
 
   let newOrders = 0;
@@ -90,13 +100,14 @@ export function summarizeOrders(
   for (const order of orders) {
     const { createdAt, closedAt, status, paymentMethod, items } = order;
 
-    if (belongsToDay(createdAt, now, day)) newOrders++;
+    if (dateKeyBefore(createdAt, now).startsWith(period.value)) newOrders++;
     if (status === OrderStatus.WaitingPayment) awaitingPayment++;
     if (status === OrderStatus.Created || status === OrderStatus.InProgress || status === OrderStatus.WaitingPayment) {
       activeOrders++;
       kitchenItems += items.filter(item => !item.isCanceled && (item.status === 0 || item.status === 1)).length;
     }
-    if (closedAt === null || !belongsToDay(closedAt, now, day)) continue;
+    const closedDate = dateKeyBefore(closedAt, now);
+    if (closedAt === null || !closedDate.startsWith(period.value)) continue;
     if (status === OrderStatus.Cancelled) cancelledOrders++;
     if (status !== OrderStatus.Closed && status !== OrderStatus.Paid) continue;
 
@@ -117,11 +128,8 @@ export function summarizeOrders(
     payment.cents += netCents;
     payments.set(paymentMethod, payment);
 
-    const hour = clockHour.format(closedAt);
-    const hourlySales = hours.get(hour) ?? { hour, orders: 0, cents: 0 };
-    hourlySales.orders++;
-    hourlySales.cents += netCents;
-    hours.set(hour, hourlySales);
+    const slot = period.mode === 'month' ? closedDate : `${clockHour.format(closedAt)}:00`;
+    salesTimeline.set(slot, (salesTimeline.get(slot) ?? 0) + netCents);
 
     for (const item of items) {
       if (item.isCanceled) continue;
@@ -147,15 +155,18 @@ export function summarizeOrders(
     tipCents,
     averageCents: closedOrders ? Math.round(salesCents / closedOrders) : null,
     payments: [...payments.values()].sort((a, b) => b.cents - a.cents),
-    hours: [...hours.values()].sort((a, b) => a.hour.localeCompare(b.hour)),
+    salesTimeline: [...salesTimeline.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, cents]) => ({
+      key,
+      label: period.mode === 'month' ? `${key.slice(8, 10)}/${key.slice(5, 7)}` : key,
+      cents,
+    })),
     topProducts: [...soldProducts.values()].sort((a, b) => b.quantity - a.quantity || a.id - b.id).slice(0, 6),
   };
 }
 
-export function summarizePurchases(movements: SummaryMovement[], now: number) {
-  const day = calendarDay.format(now);
+export function summarizePurchases(movements: SummaryMovement[], period: SummaryPeriod, now: number) {
   const purchases = movements.filter(movement =>
-    movement.movementType === MovementType.PURCHASE && belongsToDay(movement.createdAt * 1000, now, day)
+    movement.movementType === MovementType.PURCHASE && dateKeyBefore(movement.createdAt * 1000, now).startsWith(period.value)
   );
 
   return {

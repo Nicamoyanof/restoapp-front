@@ -12,15 +12,12 @@
      background-color: $topbar-bg;
      box-shadow: var(--#{$prefix}box-shadow);
 
-     // margin-left: $main-nav-width-sm;
-     padding-left: $main-nav-width-sm;
+     &:not(.mesero-topbar) {
+          padding-left: $main-nav-width-sm;
 
-     .logo-box {
-          position: fixed;
-          left: 0;
-
-          .mesero-brand {
-               color: $topbar-item-color;
+          .logo-box {
+               position: fixed;
+               left: 0;
           }
      }
 
@@ -106,6 +103,46 @@
 
      .topbar-user-name {
           max-width: clamp(10rem, 25vw, 22rem);
+     }
+
+     &.mesero-topbar {
+          .navbar-header {
+               height: 100%;
+          }
+
+          .button-toggle-menu {
+               flex-shrink: 0;
+               align-items: center;
+               justify-content: center;
+               min-width: 44px;
+               min-height: 44px;
+               color: var(--#{$prefix}topbar-brand-color, var(--#{$prefix}body-color));
+          }
+
+          app-logo-box {
+               display: block;
+               min-width: 0;
+          }
+
+          .logo-box {
+               display: flex;
+               position: static;
+               overflow: visible;
+               padding: 0;
+               background: transparent;
+               line-height: normal;
+          }
+
+          .mesero-brand {
+               max-width: 100%;
+               min-height: 44px;
+          }
+
+          .mesero-brand-name {
+               min-width: 0;
+               overflow: hidden;
+               text-overflow: ellipsis;
+          }
      }
 }
 

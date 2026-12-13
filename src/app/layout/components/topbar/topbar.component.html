@@ -1,4 +1,4 @@
-<header class="topbar d-flex">
+<header class="topbar mesero-topbar d-flex">
   <div class="container-fluid">
     <div class="navbar-header gap-2">
 
@@ -6,7 +6,7 @@
       <button type="button" class="btn btn-link d-flex button-sm-hover button-toggle-menu"
         aria-label="Menú principal" aria-controls="main-menu" [attr.aria-expanded]="menuExpanded"
         (click)="toggleMobileMenu()">
-        <i class="ri-menu-2-line button-sm-hover-icon text-white"></i>
+        <i class="ri-menu-2-line button-sm-hover-icon" aria-hidden="true"></i>
       </button>
 
       <app-logo-box />
