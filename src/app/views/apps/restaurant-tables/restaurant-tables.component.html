@@ -127,7 +127,8 @@
           [disabled]="formGroupStateTable.invalid">Guardar</button>
       </div>
       }
-      @if ((tableSelected?.status == 2 || tableSelected?.status == 3) && tableSelected?.order?.id) {
+      @if ((tableSelected?.status == 2 || tableSelected?.status == 3) &&
+        tableSelected?.order?.id && tableSelected.order.status !== cancelledOrderStatus) {
       <app-order-summary [categoriesProducts]="categoriesProducts" [products]="products" [order]="tableSelected?.order"
         (addItemEvent)="handleAddItem($event)" (updateItemInOrder)="handleUpdateItem($event)"
         [paymentMethods]="paymentMethods" (refreshOrder)="onRefreshOrder()"></app-order-summary>

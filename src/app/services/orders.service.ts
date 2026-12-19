@@ -47,7 +47,7 @@ export class OrdersService {
     return this.http.post(`/api/Order/${orderId}/complete`, {});
   }
   cancelOrder(orderId: number) {
-    return this.http.post(`/api/Order/${orderId}/cancel`, {});
+    return this.http.post<{ offlineQueued?: boolean } | null>(`/api/Order/${orderId}/cancel`, {});
   }
   getOrderStatusCounts() {
     return this.http.get('/api/Order/status-counts');

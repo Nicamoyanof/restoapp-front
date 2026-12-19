@@ -1,5 +1,6 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable } from '@angular/core';
+import { SKIP_OFFLINE_QUEUE } from '../helper/offline.interceptor';
 
 @Injectable({
   providedIn: 'root',
@@ -42,7 +43,9 @@ export class RestaurantTablesService {
   }
 
   forceReleaseTable(tableId: number, orderId: number | null) {
-    return this.http.put<void>(`/api/Table/${tableId}/ForceRelease`, { orderId });
+    return this.http.put<void>(`/api/Table/${tableId}/ForceRelease`, { orderId }, {
+      context: new HttpContext().set(SKIP_OFFLINE_QUEUE, true),
+    });
   }
 
   outOfServiceTable(tableId: number, body: any) {

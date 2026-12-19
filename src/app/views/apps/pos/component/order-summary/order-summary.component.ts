@@ -305,12 +305,18 @@ export class OrderSummaryComponent implements OnChanges {
     }).then((result) => {
       if (result.isConfirmed) {
         this.orderService.cancelOrder(this.order.id).subscribe({
-          next: () => {
+          next: (response) => {
+            if (response?.offlineQueued) {
+              Swal.fire('Cancelación pendiente', 'El pedido se actualizará cuando vuelva la conexión.', 'warning');
+              return;
+            }
+
             Swal.fire({
               icon: 'success',
               title: 'Orden cancelada',
               text: 'La orden se ha cancelado exitosamente.',
             });
+            this.refreshOrder.emit();
           },
           error: (err) => {
             Swal.fire({

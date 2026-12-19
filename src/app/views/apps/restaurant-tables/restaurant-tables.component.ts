@@ -42,6 +42,7 @@ import { DialogPrintTicketComponent } from '@views/common/dialog-print-ticket/di
 })
 export class RestaurantTablesComponent implements OnInit {
   readonly paymentAmounts = getOrderPaymentAmounts;
+  readonly cancelledOrderStatus = 4;
   formGroup: FormGroup;
   formGroupStateTable: FormGroup;
   tables: any[] = []; // Aquí puedes almacenar las mesas obtenidas de la API
@@ -66,8 +67,15 @@ export class RestaurantTablesComponent implements OnInit {
       return true;
     }
 
-    return table.status !== 4 && !!order?.id && order.id === table.currentOrderId
-      && [0, 1, 2, 4].includes(order.status) && order.items?.length === 0;
+    if (table.status === 4 || !order?.id || order.id !== table.currentOrderId) {
+      return false;
+    }
+
+    if (order.status === this.cancelledOrderStatus) {
+      return order.paymentMethod === 0;
+    }
+
+    return [0, 1, 2].includes(order.status) && order.items?.length === 0;
   }
 
   constructor(
@@ -294,15 +302,19 @@ export class RestaurantTablesComponent implements OnInit {
       return;
     }
 
-    const { id, number, currentOrderId } = this.tableSelected;
+    const { id, number, currentOrderId, order } = this.tableSelected;
+    let description = 'La mesa quedará disponible para volver a ocuparse.';
+    if (order?.status === this.cancelledOrderStatus) {
+      description = 'El pedido ya está cancelado. La mesa quedará disponible.';
+    } else if (currentOrderId) {
+      description = 'Se cancelará la orden vacía y la mesa quedará libre.';
+    }
     this.isReleasingTable = true;
 
     try {
       const { isConfirmed } = await Swal.fire({
         title: `¿Forzar la liberación de la mesa ${number}?`,
-        text: currentOrderId
-          ? 'Se cancelará la orden vacía y la mesa quedará libre.'
-          : 'La mesa quedará disponible para volver a ocuparse.',
+        text: description,
         icon: 'warning',
         showCancelButton: true,
         confirmButtonText: 'Liberar mesa',
@@ -323,9 +335,14 @@ export class RestaurantTablesComponent implements OnInit {
       this.loadTables();
       await Swal.fire('Éxito', 'Mesa liberada correctamente', 'success');
     } catch (error) {
-      const message = error instanceof HttpErrorResponse && typeof error.error?.detail === 'string'
-        ? error.error.detail
-        : 'Hubo un error al liberar la mesa';
+      let message = 'Hubo un error al liberar la mesa';
+      if (error instanceof HttpErrorResponse) {
+        if (error.status === 0) {
+          message = 'No se pudo conectar. Revisá la conexión y volvé a intentar.';
+        } else if (typeof error.error?.detail === 'string') {
+          message = error.error.detail;
+        }
+      }
       await Swal.fire('Error', message, 'error');
     } finally {
       this.isReleasingTable = false;
